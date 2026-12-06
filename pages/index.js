@@ -42,6 +42,26 @@ function AutoUnmuteVideo({ src, className }) {
 export default function Home() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  // Mobile only: hero video fits full width (like the other two videos)
+  const heroSectionStyle = isMobile
+    ? { height: 'auto', minHeight: 0, position: 'relative', display: 'block', background: '#000' }
+    : undefined;
+  const heroVideoStyle = isMobile
+    ? { position: 'static', display: 'block', width: '100%', height: 'auto', objectFit: 'contain' }
+    : undefined;
+  const heroContentStyle = isMobile
+    ? { position: 'absolute', inset: 0, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '56px 12px 12px' }
+    : undefined;
 
   return (
     <div className={styles.page}>
@@ -76,13 +96,13 @@ export default function Home() {
 
       {/* ── HERO — UNTOUCHED ── */}
       {/* ── HERO SECTION ── */}
-      <section className={styles.hero}>
-        <video className={styles.heroBgVideo} autoPlay muted loop playsInline>
+      <section className={styles.hero} style={heroSectionStyle}>
+        <video className={styles.heroBgVideo} style={heroVideoStyle} autoPlay muted loop playsInline>
           <source src="/hero4.mp4" type="video/mp4" />
         </video>
         <div className={styles.heroOverlay} />
         
-        <div className={styles.heroContent}>
+        <div className={styles.heroContent} style={heroContentStyle}>
           <p className={styles.heroEyebrow}>
             VOICE CONTROL
           </p>
