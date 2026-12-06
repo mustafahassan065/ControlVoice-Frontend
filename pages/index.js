@@ -52,28 +52,50 @@ export default function Home() {
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  // Mobile only: video fits full width (no crop), text sits BELOW the video in normal flow
+  // Mobile only: video fits full width (no crop). Hero = nav space + video.
+  // Eyebrow, button and caption are compact and sit INSIDE the video's lower part (like the other videos).
   const heroSectionStyle = isMobile
     ? {
+        position: 'relative',
         height: 'auto',
         minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        padding: '64px 0 48px',
+        display: 'block',
+        padding: '56px 0 0',
         background: '#000',
+        overflow: 'hidden',
       }
     : undefined;
   const heroVideoStyle = isMobile
     ? { position: 'static', display: 'block', width: '100%', height: 'auto', objectFit: 'contain' }
     : undefined;
-  const heroOverlayStyle = isMobile ? { display: 'none' } : undefined;
+  const heroOverlayStyle = isMobile
+    ? { top: '56px', background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0) 70%)' }
+    : undefined;
   const heroContentStyle = isMobile
-    ? { position: 'relative', inset: 'auto', width: '100%', padding: '28px 20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }
+    ? {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: '10px',
+        width: '100%',
+        padding: '0 14px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        zIndex: 2,
+      }
+    : undefined;
+  const heroEyebrowStyle = isMobile
+    ? { fontSize: '10px', letterSpacing: '0.3em', marginBottom: '8px' }
     : undefined;
   const heroBtnStyle = isMobile
-    ? { padding: '14px 20px', fontSize: '13px', lineHeight: 1.5, width: '100%', maxWidth: '340px' }
+    ? { padding: '9px 12px', fontSize: '10.5px', letterSpacing: '0.08em', whiteSpace: 'nowrap', lineHeight: 1.3, width: '100%', maxWidth: '340px' }
+    : undefined;
+  const heroCaptionStyle = isMobile
+    ? { marginTop: '10px', padding: '0 6px' }
+    : undefined;
+  const heroCaptionTextStyle = isMobile
+    ? { fontSize: '19px', lineHeight: 1.15 }
     : undefined;
 
   return (
@@ -116,7 +138,7 @@ export default function Home() {
         <div className={styles.heroOverlay} style={heroOverlayStyle} />
         
         <div className={styles.heroContent} style={heroContentStyle}>
-          <p className={styles.heroEyebrow}>
+          <p className={styles.heroEyebrow} style={heroEyebrowStyle}>
             VOICE CONTROL
           </p>
           <button
@@ -126,9 +148,9 @@ export default function Home() {
           >
             MEET RINA, YOUR AI VOICE COACH →
           </button>
-          <div className={`${styles.videoStoryCaption} ${styles.heroStoryCaption}`}>
+          <div className={`${styles.videoStoryCaption} ${styles.heroStoryCaption}`} style={heroCaptionStyle}>
             
-            <p>She struggled to make her voice heard.</p>
+            <p style={heroCaptionTextStyle}>She struggled to make her voice heard.</p>
           </div>
         </div>
       </section>
