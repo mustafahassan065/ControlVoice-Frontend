@@ -76,7 +76,7 @@ export default function Home() {
         position: 'absolute',
         left: 0,
         right: 0,
-        bottom: '10px',
+        bottom: '26px',
         width: '100%',
         padding: '0 14px',
         display: 'flex',
@@ -86,13 +86,13 @@ export default function Home() {
       }
     : undefined;
   const heroEyebrowStyle = isMobile
-    ? { fontSize: '10px', letterSpacing: '0.3em', marginBottom: '8px' }
+    ? { fontSize: '10px', letterSpacing: '0.3em', marginBottom: '10px' }
     : undefined;
   const heroBtnStyle = isMobile
     ? { padding: '9px 12px', fontSize: '10.5px', letterSpacing: '0.08em', whiteSpace: 'nowrap', lineHeight: 1.3, width: '100%', maxWidth: '340px' }
     : undefined;
   const heroCaptionStyle = isMobile
-    ? { marginTop: '10px', padding: '0 6px' }
+    ? { position: 'relative', bottom: 'auto', left: 'auto', right: 'auto', marginTop: '14px', padding: '0 6px' }
     : undefined;
   const heroCaptionTextStyle = isMobile
     ? { fontSize: '19px', lineHeight: 1.15 }

@@ -24,7 +24,7 @@ const PLANS = [
   {
     id: 'pro',
     name: 'Pro',
-    price: '$9.99',
+    price: '$19',
     period: '/month',
     color: 'var(--gold)',
     features: [
