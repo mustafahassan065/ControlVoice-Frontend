@@ -52,15 +52,28 @@ export default function Home() {
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  // Mobile only: hero video fits full width (like the other two videos)
+  // Mobile only: video fits full width (no crop), text sits BELOW the video in normal flow
   const heroSectionStyle = isMobile
-    ? { height: 'auto', minHeight: 0, position: 'relative', display: 'block', background: '#000' }
+    ? {
+        height: 'auto',
+        minHeight: '100svh',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '72px 0 48px',
+        background: '#000',
+      }
     : undefined;
   const heroVideoStyle = isMobile
     ? { position: 'static', display: 'block', width: '100%', height: 'auto', objectFit: 'contain' }
     : undefined;
+  const heroOverlayStyle = isMobile ? { display: 'none' } : undefined;
   const heroContentStyle = isMobile
-    ? { position: 'absolute', inset: 0, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '56px 12px 12px' }
+    ? { position: 'relative', inset: 'auto', width: '100%', padding: '32px 20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }
+    : undefined;
+  const heroBtnStyle = isMobile
+    ? { padding: '14px 20px', fontSize: '13px', lineHeight: 1.5, width: '100%', maxWidth: '340px' }
     : undefined;
 
   return (
@@ -100,7 +113,7 @@ export default function Home() {
         <video className={styles.heroBgVideo} style={heroVideoStyle} autoPlay muted loop playsInline>
           <source src="/hero4.mp4" type="video/mp4" />
         </video>
-        <div className={styles.heroOverlay} />
+        <div className={styles.heroOverlay} style={heroOverlayStyle} />
         
         <div className={styles.heroContent} style={heroContentStyle}>
           <p className={styles.heroEyebrow}>
@@ -108,6 +121,7 @@ export default function Home() {
           </p>
           <button
             className={styles.heroMainBtn}
+            style={heroBtnStyle}
             onClick={() => router.push('/signup')}
           >
             MEET RINA, YOUR AI VOICE COACH →
