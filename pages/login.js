@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/router';
 import styles from '../styles/Auth.module.css';
 
+// Only allow internal paths (blocks open-redirects like //evil.com)
+function getSafeNext(next) {
+  if (typeof next !== 'string') return '/dashboard';
+  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/dashboard';
+  return next;
+}
+
 export default function Login() {
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -24,7 +31,7 @@ export default function Login() {
       if (!res.ok) throw new Error(data.detail || 'Login failed');
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
-      router.push('/dashboard');
+      router.push(getSafeNext(router.query.next));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -34,6 +41,9 @@ export default function Login() {
 
   function handleGoogleLogin() {
     setGoogleLoading(true);
+    try {
+      sessionStorage.setItem('post_login_next', getSafeNext(router.query.next));
+    } catch (e) {}
     window.location.href = `${process.env.NEXT_PUBLIC_API_URL}/auth/google`;
   }
 

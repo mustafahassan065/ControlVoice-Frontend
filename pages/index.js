@@ -56,12 +56,12 @@ export default function Home() {
   const heroSectionStyle = isMobile
     ? {
         height: 'auto',
-        minHeight: '100svh',
+        minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
+        justifyContent: 'flex-start',
         alignItems: 'center',
-        padding: '72px 0 48px',
+        padding: '64px 0 48px',
         background: '#000',
       }
     : undefined;
@@ -70,7 +70,7 @@ export default function Home() {
     : undefined;
   const heroOverlayStyle = isMobile ? { display: 'none' } : undefined;
   const heroContentStyle = isMobile
-    ? { position: 'relative', inset: 'auto', width: '100%', padding: '32px 20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }
+    ? { position: 'relative', inset: 'auto', width: '100%', padding: '28px 20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }
     : undefined;
   const heroBtnStyle = isMobile
     ? { padding: '14px 20px', fontSize: '13px', lineHeight: 1.5, width: '100%', maxWidth: '340px' }
