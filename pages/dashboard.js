@@ -13,6 +13,14 @@ const CHART_LINES = {
   leadership: { key: 'leadership_score', color: '#4ADE80', label: 'Leadership' },
 };
 
+// Guided flow steps (client requirement: listen -> read -> repeat after Rina -> record)
+const FLOW_STEPS = [
+  { key: 'listen',  label: 'Listen' },
+  { key: 'read',    label: 'Read' },
+  { key: 'repeat',  label: 'Repeat after Rina' },
+  { key: 'record',  label: 'Record' },
+];
+
 function getWeakestCategory(progress) {
   if (!progress?.latest_authority) return null;
   const scores = {
@@ -51,6 +59,12 @@ export default function Dashboard() {
   // Rina Voice Profile
   const [voiceProfile, setVoiceProfile] = useState(null);
 
+  // Guided practice flow (Listen -> Read -> Repeat after Rina -> Record)
+  const [exerciseMap, setExerciseMap] = useState({});
+  const [flow, setFlow] = useState(null);       // null = closed
+  const [flowStep, setFlowStep] = useState(0);  // index in FLOW_STEPS
+  const [heard, setHeard] = useState({ before: false, after: false, rina: false });
+
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) { router.push('/login'); return; }
@@ -80,6 +94,7 @@ export default function Dashboard() {
       fetchPersonalBests(token, u.id),
       fetchTodaySessions(token),
       fetchVoiceProfile(token),
+      fetchExerciseAudio(token),
     ]).finally(() => setLoading(false));
   }, [router.query]);
 
@@ -165,14 +180,94 @@ export default function Dashboard() {
     } catch (err) { console.error(err); }
   }
 
+  // Exercise library -> lookup by id (for wrong_audio_url / correct_audio_url)
+  async function fetchExerciseAudio(token) {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/exercises/all`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        const map = {};
+        data.forEach(ex => { map[ex.id] = ex; });
+        setExerciseMap(map);
+      }
+    } catch (err) { console.error(err); }
+  }
+
+  // ── Guided flow helpers ──
+  function openFlow(cfg) {
+    setFlow(cfg);
+    setFlowStep(0);
+    setHeard({ before: false, after: false, rina: false });
+  }
+
+  function closeFlow() {
+    setFlow(null);
+    setFlowStep(0);
+  }
+
   function startSession(session) {
-    const prompt = session.exercise?.practice_template || session.exercise?.instruction || '';
-    router.push(`/record?session_type=${session.session_type}&exercise_id=${session.exercise?.id || ''}&prompt=${encodeURIComponent(prompt)}`);
+    const ex = session.exercise || {};
+    const full = exerciseMap[ex.id] || {};
+    const sentence = ex.practice_template || full.practice_template || ex.instruction || full.instruction || '';
+    openFlow({
+      kind: 'session',
+      title: session.title,
+      exerciseTitle: ex.title || full.title || '',
+      instruction: ex.instruction || full.instruction || '',
+      sentence,
+      beforeUrl: ex.wrong_audio_url || full.wrong_audio_url || null,
+      afterUrl: ex.correct_audio_url || full.correct_audio_url || null,
+      // Rina's "repeat after me" audio — falls back to the correct example
+      rinaUrl: ex.rina_audio_url || full.rina_audio_url || ex.correct_audio_url || full.correct_audio_url || null,
+      recordUrl: `/record?session_type=${session.session_type}&exercise_id=${ex.id || ''}&prompt=${encodeURIComponent(sentence)}`,
+    });
   }
 
   function startChallenge() {
     if (!todayChallenge) return;
-    router.push(`/record?challenge_id=${todayChallenge.id}&prompt=${encodeURIComponent(todayChallenge.prompt)}`);
+    // Challenge audio: use challenge's own fields if backend provides them,
+    // otherwise fall back to today's first session exercise audio.
+    const fallbackSession = todaySessions.find(s => s.exercise);
+    const fbEx = fallbackSession?.exercise || {};
+    const fbFull = exerciseMap[fbEx.id] || {};
+    const fbSentence = fbEx.practice_template || fbFull.practice_template || '';
+
+    const sentence = todayChallenge.sentence || fbSentence || todayChallenge.prompt;
+    const beforeUrl = todayChallenge.before_audio_url || fbEx.wrong_audio_url || fbFull.wrong_audio_url || null;
+    const afterUrl = todayChallenge.after_audio_url || fbEx.correct_audio_url || fbFull.correct_audio_url || null;
+
+    openFlow({
+      kind: 'challenge',
+      title: "Today's Voice Challenge",
+      exerciseTitle: '',
+      instruction: todayChallenge.prompt,
+      sentence,
+      beforeUrl,
+      afterUrl,
+      rinaUrl: todayChallenge.rina_audio_url || afterUrl,
+      recordUrl: `/record?challenge_id=${todayChallenge.id}&prompt=${encodeURIComponent(todayChallenge.prompt)}`,
+    });
+  }
+
+  function goRecord() {
+    if (!flow) return;
+    const url = flow.recordUrl;
+    closeFlow();
+    router.push(url);
+  }
+
+  // Can the user move on from the current step?
+  function canProceed() {
+    if (!flow) return false;
+    const step = FLOW_STEPS[flowStep].key;
+    if (step === 'listen') {
+      const beforeOk = !flow.beforeUrl || heard.before;
+      const afterOk = !flow.afterUrl || heard.after;
+      return beforeOk && afterOk;
+    }
+    if (step === 'read') return true;
+    if (step === 'repeat') return !flow.rinaUrl || heard.rina;
+    return true;
   }
 
   function logout() {
@@ -207,6 +302,35 @@ export default function Dashboard() {
     if (h < 17) return 'Good afternoon';
     return 'Good evening';
   };
+
+  // ── Inline styles for the guided flow modal (no CSS file change needed) ──
+  const M = {
+    overlay: { position: 'fixed', inset: 0, background: 'rgba(5,8,18,0.82)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' },
+    box: { width: '100%', maxWidth: '620px', maxHeight: '92vh', overflowY: 'auto', background: 'var(--navy-light, #111A2E)', border: '1px solid rgba(201,168,76,0.25)', borderRadius: '18px', padding: '24px' },
+    head: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '18px' },
+    close: { background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.6)', fontSize: '22px', cursor: 'pointer', lineHeight: 1 },
+    stepper: { display: 'flex', gap: '6px', marginBottom: '20px' },
+    stepDot: (state) => ({
+      flex: 1, textAlign: 'center', fontSize: '11px', fontWeight: 600, padding: '8px 4px', borderRadius: '10px',
+      border: `1px solid ${state === 'active' ? 'var(--gold)' : state === 'done' ? 'rgba(74,222,128,0.4)' : 'rgba(255,255,255,0.1)'}`,
+      color: state === 'active' ? 'var(--gold)' : state === 'done' ? 'var(--green)' : 'rgba(255,255,255,0.4)',
+      background: state === 'active' ? 'rgba(201,168,76,0.08)' : 'transparent',
+    }),
+    panel: { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '14px 16px', marginBottom: '14px' },
+    label: { fontSize: '11px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' },
+    sentence: { fontSize: '19px', lineHeight: 1.5, fontStyle: 'italic', color: '#fff', margin: 0 },
+    hint: { fontSize: '13px', color: 'rgba(255,255,255,0.55)', margin: '0 0 14px' },
+    audio: { width: '100%', height: '40px' },
+    footer: { display: 'flex', justifyContent: 'space-between', gap: '10px', marginTop: '18px' },
+    btnBack: { background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)', borderRadius: '10px', padding: '12px 18px', cursor: 'pointer', fontSize: '14px' },
+    btnNext: (enabled) => ({
+      flex: 1, background: 'var(--gold)', color: '#0A0F1E', border: 'none', borderRadius: '10px',
+      padding: '12px 18px', fontSize: '15px', fontWeight: 700, cursor: enabled ? 'pointer' : 'not-allowed', opacity: enabled ? 1 : 0.4,
+    }),
+    dot: (color) => ({ width: '8px', height: '8px', borderRadius: '50%', background: color, display: 'inline-block' }),
+  };
+
+  const currentStepKey = flow ? FLOW_STEPS[flowStep].key : null;
 
   return (
     <div className={styles.page}>
@@ -764,6 +888,138 @@ export default function Dashboard() {
         )}
 
       </main>
+
+      {/* ═══ GUIDED PRACTICE FLOW: Listen → Read → Repeat after Rina → Record ═══ */}
+      {flow && (
+        <div style={M.overlay} onClick={closeFlow}>
+          <div style={M.box} onClick={(e) => e.stopPropagation()}>
+
+            <div style={M.head}>
+              <div>
+                <p className={styles.eyebrow}>{flow.title}</p>
+                {flow.exerciseTitle && (
+                  <h3 style={{ margin: '4px 0 0', fontSize: '20px', color: '#fff' }}>{flow.exerciseTitle}</h3>
+                )}
+              </div>
+              <button style={M.close} onClick={closeFlow} aria-label="Close">×</button>
+            </div>
+
+            {/* STEPPER */}
+            <div style={M.stepper}>
+              {FLOW_STEPS.map((s, i) => (
+                <div key={s.key} style={M.stepDot(i === flowStep ? 'active' : i < flowStep ? 'done' : 'todo')}>
+                  {i < flowStep ? '✓ ' : `${i + 1}. `}{s.label}
+                </div>
+              ))}
+            </div>
+
+            {/* STEP 1: LISTEN (Before / After) */}
+            {currentStepKey === 'listen' && (
+              <>
+                <p style={M.hint}>Listen carefully to both versions. Hear the difference before you try it yourself.</p>
+
+                {flow.instruction && (
+                  <div style={M.panel}>
+                    <p style={M.label}>How to practice</p>
+                    <p style={{ margin: 0, color: 'rgba(255,255,255,0.85)', fontSize: '14px' }}>{flow.instruction}</p>
+                  </div>
+                )}
+
+                <div style={M.panel}>
+                  <p style={M.label}>Sentence</p>
+                  <p style={M.sentence}>"{flow.sentence}"</p>
+                </div>
+
+                {flow.beforeUrl ? (
+                  <div style={M.panel}>
+                    <p style={M.label}><span style={M.dot('#F87171')}></span> Before (wrong way) {heard.before && <span style={{ color: 'var(--green)' }}>✓</span>}</p>
+                    <audio controls preload="none" src={flow.beforeUrl} style={M.audio}
+                      onEnded={() => setHeard(h => ({ ...h, before: true }))} />
+                  </div>
+                ) : null}
+
+                {flow.afterUrl ? (
+                  <div style={M.panel}>
+                    <p style={M.label}><span style={M.dot('#4ADE80')}></span> After (correct way) {heard.after && <span style={{ color: 'var(--green)' }}>✓</span>}</p>
+                    <audio controls preload="none" src={flow.afterUrl} style={M.audio}
+                      onEnded={() => setHeard(h => ({ ...h, after: true }))} />
+                  </div>
+                ) : null}
+
+                {!flow.beforeUrl && !flow.afterUrl && (
+                  <p style={M.hint}>Audio examples are not available for this exercise yet. You can continue to the next step.</p>
+                )}
+              </>
+            )}
+
+            {/* STEP 2: READ */}
+            {currentStepKey === 'read' && (
+              <>
+                <p style={M.hint}>Now read this sentence out loud, in your own voice, applying what you just heard.</p>
+                <div style={{ ...M.panel, borderColor: 'rgba(201,168,76,0.35)' }}>
+                  <p style={M.label}>Read this sentence</p>
+                  <p style={{ ...M.sentence, fontSize: '22px' }}>"{flow.sentence}"</p>
+                </div>
+              </>
+            )}
+
+            {/* STEP 3: REPEAT AFTER RINA */}
+            {currentStepKey === 'repeat' && (
+              <>
+                <p style={M.hint}>Press play, listen to Rina, then repeat right after her. Do it a few times until it feels natural.</p>
+                <div style={M.panel}>
+                  <p style={M.label}>Sentence</p>
+                  <p style={M.sentence}>"{flow.sentence}"</p>
+                </div>
+                {flow.rinaUrl ? (
+                  <div style={M.panel}>
+                    <p style={M.label}>
+                      <img src="/Reha.jpeg" alt="Rina" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }} />
+                      Rina {heard.rina && <span style={{ color: 'var(--green)' }}>✓</span>}
+                    </p>
+                    <audio controls preload="none" src={flow.rinaUrl} style={M.audio}
+                      onEnded={() => setHeard(h => ({ ...h, rina: true }))} />
+                  </div>
+                ) : (
+                  <p style={M.hint}>Rina's audio is not available for this exercise yet. You can continue.</p>
+                )}
+              </>
+            )}
+
+            {/* STEP 4: RECORD */}
+            {currentStepKey === 'record' && (
+              <>
+                <p style={M.hint}>You're ready. Record yourself saying the sentence.</p>
+                <div style={{ ...M.panel, borderColor: 'rgba(201,168,76,0.35)' }}>
+                  <p style={M.label}>Your sentence</p>
+                  <p style={M.sentence}>"{flow.sentence}"</p>
+                </div>
+              </>
+            )}
+
+            {/* FOOTER NAV */}
+            <div style={M.footer}>
+              {flowStep > 0 && (
+                <button style={M.btnBack} onClick={() => setFlowStep(s => s - 1)}>← Back</button>
+              )}
+              {currentStepKey !== 'record' ? (
+                <button
+                  style={M.btnNext(canProceed())}
+                  disabled={!canProceed()}
+                  onClick={() => setFlowStep(s => s + 1)}
+                >
+                  {currentStepKey === 'listen' && 'Next: Read the sentence →'}
+                  {currentStepKey === 'read' && 'Next: Repeat after Rina →'}
+                  {currentStepKey === 'repeat' && 'Next: Record yourself →'}
+                </button>
+              ) : (
+                <button style={M.btnNext(true)} onClick={goRecord}>🎙️ Start Recording →</button>
+              )}
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 }
