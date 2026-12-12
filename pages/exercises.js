@@ -41,6 +41,7 @@ export default function Exercises() {
   const [loadingSentences, setLoadingSentences] = useState(false);
   const [activeCategory, setActiveCategory] = useState('all');
   const [todayStep, setTodayStep] = useState(0);
+  const [todayEx, setTodayEx] = useState(null);
   const scrolledRef = useRef(false);
 
   useEffect(() => {
@@ -115,7 +116,7 @@ export default function Exercises() {
   // ── Today's Practice (from email link, or top recommended exercise) ──
   const emailSentence = typeof sentenceParam === 'string' ? sentenceParam.trim().slice(0, 300) : '';
   const emailAudio = getSafeAudioUrl(audioParam);
-  const fallbackEx = !emailSentence && report_id ? exercises[0] : null;
+  const fallbackEx = emailSentence ? null : (todayEx || exercises[0] || null);
   const todaySentence = emailSentence || fallbackEx?.practice_template || '';
   const todayAudio = emailSentence ? emailAudio : (fallbackEx?.correct_audio_url || null);
 
@@ -128,6 +129,29 @@ export default function Exercises() {
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 150);
   }, [router.isReady, loading, emailSentence]);
+
+  // Opened directly (no email link, no report_id): use top recommended exercise of the latest report
+  useEffect(() => {
+    if (!router.isReady || report_id || emailSentence) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    (async () => {
+      try {
+        const headers = { Authorization: `Bearer ${token}` };
+        const recRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/audio/my-recordings`, { headers });
+        const recs = await recRes.json();
+        if (!recRes.ok || !Array.isArray(recs)) return;
+        const ids = recs.map(r => r?.report?.id).filter(Boolean);
+        if (!ids.length) return;
+        const latestId = Math.max(...ids);
+        const exRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/exercises/recommended/${latestId}`, { headers });
+        const exData = await exRes.json();
+        if (exRes.ok && exData.exercises?.length) setTodayEx(exData.exercises[0]);
+      } catch (err) {
+        console.error(err);
+      }
+    })();
+  }, [router.isReady, report_id, emailSentence]);
 
   function goRecord() {
     router.push(`/record?prompt=${encodeURIComponent(todaySentence)}`);
@@ -171,6 +195,70 @@ export default function Exercises() {
               : 'Browse all 40 exercises across 4 categories.'}
           </p>
         </div>
+
+        {/* TODAY'S PRACTICE */}
+        {todaySentence && (
+          <section id="today-practice" className={today.section}>
+            <p className={today.eyebrow}>Today's Practice</p>
+            <h2 className={today.title}>Your practice for today</h2>
+            <p className={today.sentence}>&ldquo;{todaySentence}&rdquo;</p>
+
+            <div className={today.steps}>
+              {TODAY_STEPS.map((st, i) => (
+                <button
+                  key={st.key}
+                  type="button"
+                  className={`${today.stepBtn} ${todayStep === i ? today.stepBtnActive : ''} ${i < todayStep ? today.stepBtnDone : ''}`}
+                  onClick={() => setTodayStep(i)}
+                >
+                  <span className={today.stepNum}>{i + 1}</span>
+                  <span>{st.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className={today.panel}>
+              <h3 className={today.panelTitle}>{TODAY_STEPS[todayStep].label}</h3>
+              <p className={today.panelHint}>{TODAY_STEPS[todayStep].hint}</p>
+
+              {todayStep < 2 && (
+                todayAudio ? (
+                  <audio
+                    key={todayStep}
+                    controls
+                    src={todayAudio}
+                    className={today.audio}
+                    preload="none"
+                  />
+                ) : (
+                  <p className={today.noAudio}>Audio isn't available right now. Read the sentence aloud at a calm pace.</p>
+                )
+              )}
+
+              {todayStep === 2 && (
+                <button type="button" className={today.recordBtn} onClick={goRecord}>
+                  Start recording
+                </button>
+              )}
+            </div>
+
+            <div className={today.nav}>
+              <button
+                type="button"
+                className={today.navBtn}
+                onClick={() => setTodayStep(s => Math.max(0, s - 1))}
+                disabled={todayStep === 0}
+              >
+                Back
+              </button>
+              {todayStep < 2 && (
+                <button type="button" className={today.navBtnPrimary} onClick={() => setTodayStep(s => Math.min(2, s + 1))}>
+                  Next
+                </button>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* CATEGORY FILTER */}
         <div className={styles.filterRow}>
@@ -315,69 +403,6 @@ export default function Exercises() {
           </div>
         )}
 
-        {/* TODAY'S PRACTICE */}
-        {todaySentence && (
-          <section id="today-practice" className={today.section}>
-            <p className={today.eyebrow}>Today's Practice</p>
-            <h2 className={today.title}>Your practice for today</h2>
-            <p className={today.sentence}>&ldquo;{todaySentence}&rdquo;</p>
-
-            <div className={today.steps}>
-              {TODAY_STEPS.map((st, i) => (
-                <button
-                  key={st.key}
-                  type="button"
-                  className={`${today.stepBtn} ${todayStep === i ? today.stepBtnActive : ''} ${i < todayStep ? today.stepBtnDone : ''}`}
-                  onClick={() => setTodayStep(i)}
-                >
-                  <span className={today.stepNum}>{i + 1}</span>
-                  <span>{st.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className={today.panel}>
-              <h3 className={today.panelTitle}>{TODAY_STEPS[todayStep].label}</h3>
-              <p className={today.panelHint}>{TODAY_STEPS[todayStep].hint}</p>
-
-              {todayStep < 2 && (
-                todayAudio ? (
-                  <audio
-                    key={todayStep}
-                    controls
-                    src={todayAudio}
-                    className={today.audio}
-                    preload="none"
-                  />
-                ) : (
-                  <p className={today.noAudio}>Audio isn't available right now. Read the sentence aloud at a calm pace.</p>
-                )
-              )}
-
-              {todayStep === 2 && (
-                <button type="button" className={today.recordBtn} onClick={goRecord}>
-                  Start recording
-                </button>
-              )}
-            </div>
-
-            <div className={today.nav}>
-              <button
-                type="button"
-                className={today.navBtn}
-                onClick={() => setTodayStep(s => Math.max(0, s - 1))}
-                disabled={todayStep === 0}
-              >
-                Back
-              </button>
-              {todayStep < 2 && (
-                <button type="button" className={today.navBtnPrimary} onClick={() => setTodayStep(s => Math.min(2, s + 1))}>
-                  Next
-                </button>
-              )}
-            </div>
-          </section>
-        )}
       </main>
     </div>
   );
