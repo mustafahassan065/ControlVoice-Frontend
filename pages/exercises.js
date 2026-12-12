@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import styles from '../styles/Exercises.module.css';
+import today from '../styles/TodayPractice.module.css';
 
 const CATEGORY_LABELS = {
   pause_control:  { label: 'Pause Control',   color: 'var(--teal)',   icon: '⏸️' },
@@ -9,9 +10,29 @@ const CATEGORY_LABELS = {
   pace_control:   { label: 'Pace Control',    color: 'var(--green)',  icon: '🎯' },
 };
 
+// Today's Practice flow (listen -> shadow -> record)
+const TODAY_STEPS = [
+  { key: 'listen', label: 'Listen to Rina', hint: 'Play the example. Notice her pauses and pace.' },
+  { key: 'shadow', label: 'Shadow Rina',    hint: 'Play it again and speak along, matching her pauses and pace.' },
+  { key: 'record', label: 'Record and improve', hint: 'Say it in your own voice and get feedback.' },
+];
+
+// Audio link comes from the email URL, so only accept https audio from our storage/CDN
+function getSafeAudioUrl(value) {
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const u = new URL(value);
+    const ok = u.protocol === 'https:' &&
+      (u.hostname.endsWith('.amazonaws.com') || u.hostname.endsWith('.cloudfront.net'));
+    return ok ? u.toString() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export default function Exercises() {
   const router = useRouter();
-  const { report_id } = router.query;
+  const { report_id, s: sentenceParam, a: audioParam } = router.query;
 
   const [exercises, setExercises] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +40,8 @@ export default function Exercises() {
   const [sentences, setSentences] = useState([]);
   const [loadingSentences, setLoadingSentences] = useState(false);
   const [activeCategory, setActiveCategory] = useState('all');
+  const [todayStep, setTodayStep] = useState(0);
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -87,6 +110,27 @@ export default function Exercises() {
       setActiveEx(ex);
       loadSentences(ex.id);
     }
+  }
+
+  // ── Today's Practice (from email link, or top recommended exercise) ──
+  const emailSentence = typeof sentenceParam === 'string' ? sentenceParam.trim().slice(0, 300) : '';
+  const emailAudio = getSafeAudioUrl(audioParam);
+  const fallbackEx = !emailSentence && report_id ? exercises[0] : null;
+  const todaySentence = emailSentence || fallbackEx?.practice_template || '';
+  const todayAudio = emailSentence ? emailAudio : (fallbackEx?.correct_audio_url || null);
+
+  // Coming from the email: jump straight to Today's Practice once the page has loaded
+  useEffect(() => {
+    if (!router.isReady || loading || !emailSentence || scrolledRef.current) return;
+    scrolledRef.current = true;
+    setTimeout(() => {
+      const el = document.getElementById('today-practice');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+  }, [router.isReady, loading, emailSentence]);
+
+  function goRecord() {
+    router.push(`/record?prompt=${encodeURIComponent(todaySentence)}`);
   }
 
   const categories = ['all', ...Object.keys(CATEGORY_LABELS)];
@@ -269,6 +313,70 @@ export default function Exercises() {
               );
             })}
           </div>
+        )}
+
+        {/* TODAY'S PRACTICE */}
+        {todaySentence && (
+          <section id="today-practice" className={today.section}>
+            <p className={today.eyebrow}>Today's Practice</p>
+            <h2 className={today.title}>Your practice for today</h2>
+            <p className={today.sentence}>&ldquo;{todaySentence}&rdquo;</p>
+
+            <div className={today.steps}>
+              {TODAY_STEPS.map((st, i) => (
+                <button
+                  key={st.key}
+                  type="button"
+                  className={`${today.stepBtn} ${todayStep === i ? today.stepBtnActive : ''} ${i < todayStep ? today.stepBtnDone : ''}`}
+                  onClick={() => setTodayStep(i)}
+                >
+                  <span className={today.stepNum}>{i + 1}</span>
+                  <span>{st.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className={today.panel}>
+              <h3 className={today.panelTitle}>{TODAY_STEPS[todayStep].label}</h3>
+              <p className={today.panelHint}>{TODAY_STEPS[todayStep].hint}</p>
+
+              {todayStep < 2 && (
+                todayAudio ? (
+                  <audio
+                    key={todayStep}
+                    controls
+                    src={todayAudio}
+                    className={today.audio}
+                    preload="none"
+                  />
+                ) : (
+                  <p className={today.noAudio}>Audio isn't available right now. Read the sentence aloud at a calm pace.</p>
+                )
+              )}
+
+              {todayStep === 2 && (
+                <button type="button" className={today.recordBtn} onClick={goRecord}>
+                  Start recording
+                </button>
+              )}
+            </div>
+
+            <div className={today.nav}>
+              <button
+                type="button"
+                className={today.navBtn}
+                onClick={() => setTodayStep(s => Math.max(0, s - 1))}
+                disabled={todayStep === 0}
+              >
+                Back
+              </button>
+              {todayStep < 2 && (
+                <button type="button" className={today.navBtnPrimary} onClick={() => setTodayStep(s => Math.min(2, s + 1))}>
+                  Next
+                </button>
+              )}
+            </div>
+          </section>
         )}
       </main>
     </div>

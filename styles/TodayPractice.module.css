@@ -1,0 +1,148 @@
+.section {
+  margin-top: 48px;
+  padding: 28px;
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  scroll-margin-top: 90px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold, #C9A84C);
+}
+
+.title {
+  margin: 0 0 14px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.sentence {
+  margin: 0 0 22px;
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stepBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.stepBtnActive {
+  border-color: var(--gold, #C9A84C);
+  background: rgba(201, 168, 76, 0.14);
+}
+
+.stepBtnDone {
+  opacity: 0.75;
+}
+
+.stepNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.panel {
+  padding: 20px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.panelTitle {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.panelHint {
+  margin: 0 0 16px;
+  font-size: 14px;
+  opacity: 0.75;
+  line-height: 1.5;
+}
+
+.audio {
+  width: 100%;
+}
+
+.noAudio {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.recordBtn {
+  padding: 13px 28px;
+  border: none;
+  border-radius: 10px;
+  background: var(--gold, #C9A84C);
+  color: #0f1624;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.navBtn,
+.navBtnPrimary {
+  padding: 10px 22px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.navBtn {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: inherit;
+}
+
+.navBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.navBtnPrimary {
+  border: 1px solid var(--gold, #C9A84C);
+  background: transparent;
+  color: var(--gold, #C9A84C);
+}
+
+@media (max-width: 600px) {
+  .section { padding: 20px 16px; }
+  .title { font-size: 22px; }
+  .sentence { font-size: 18px; }
+}

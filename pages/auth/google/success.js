@@ -3,6 +3,13 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 
+// Only allow internal paths (blocks open-redirects like //evil.com)
+function getSafeNext(next) {
+  if (typeof next !== 'string') return '/dashboard';
+  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/dashboard';
+  return next;
+}
+
 export default function GoogleSuccess() {
   const router = useRouter();
 
@@ -16,7 +23,13 @@ export default function GoogleSuccess() {
     if (onboarding === 'true') {
       router.push('/onboarding');
     } else {
-      router.push('/dashboard');
+      // login.js saves where the user was heading (e.g. Today's Practice from an email)
+      let next = '/dashboard';
+      try {
+        next = getSafeNext(sessionStorage.getItem('post_login_next'));
+        sessionStorage.removeItem('post_login_next');
+      } catch (e) {}
+      router.push(next);
     }
   }, [router.query]);
 
