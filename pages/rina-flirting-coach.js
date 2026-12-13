@@ -17,11 +17,14 @@ const TOPIC_AUDIO = i => `/audio/topics/${i + 1}.mp3`;
 const IMG = {
   rina: '/images/rina.jpg',
   rinaAvatar: '/images/rina-avatar.jpg',
-  hero: '/images/man-phone.jpg',
-  bookstore: '/images/bookstore.jpg',
-  couple: '/images/couple-cafe.jpg',
   couple2: '/images/couple-walk.jpg',
   manFeedback: '/images/man-feedback.jpg',
+};
+/* Background videos — files ko /public/videos/ mein rakho (ya yahan path badlo) */
+const VIDEO = {
+  hero: '/videos/video1.mp4',   // hero section
+  hello: '/videos/video2.mp4',  // "The first hello" section
+  offer: '/videos/video3.mp4',  // "7-Day Flirting Challenge" section
 };
 const SENTENCE = ['I wish you were here…', 'right now.'];
 const MAX_SECONDS = 15;
@@ -69,6 +72,18 @@ const HELLO_T = (() => {
 function Img({ src, className, alt = '' }) {
   const [ok, setOk] = useState(true);
   return ok ? <img src={src} alt={alt} className={className} onError={() => setOk(false)} /> : <div className={`${className} ${styles.imgFallback}`} />;
+}
+
+/* Muted looping background video; file na mile to dark gradient dikhta hai. Reduced-motion mein play nahi hota. */
+function BgVideo({ src, className }) {
+  const ref = useRef(null);
+  const [bad, setBad] = useState(false);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.pause();
+  }, []);
+  if (bad) return <div className={`${className} ${styles.imgFallback}`} />;
+  return <video ref={ref} className={className} src={src} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setBad(true)} />;
 }
 
 function useReveal(threshold = 0.25) {
@@ -399,10 +414,7 @@ export default function Attraction() {
 
       {/* ── 1. HERO (48% text / 52% photo) ── */}
       <section className={styles.hero}>
-        <div className={styles.heroPhoto}>
-          <Img src={IMG.hero} className={styles.heroBg} />
-          <div className={styles.heroLights} />
-        </div>
+        <BgVideo src={VIDEO.hero} className={styles.heroVideo} />
         <div className={styles.heroShade} />
         <div className={styles.heroGrid}>
           <div className={styles.heroText}>
@@ -507,12 +519,11 @@ export default function Attraction() {
       </section>
 
       {/* ── 4. THE FIRST HELLO ── */}
-      <section ref={helloRef} className={`${styles.split} ${styles.splitRev} ${helloSeen ? styles.in : ''}`}>
-        <div className={`${styles.splitImg} ${styles.photo} ${styles.posHello} ${styles.sunlight}`}>
-          <Img src={IMG.bookstore} className={styles.cover} />
-          <div className={styles.photoFade} />
-        </div>
-        <div className={styles.splitBody}>
+      <section ref={helloRef} className={`${styles.vSec} ${styles.vLeft} ${helloSeen ? styles.in : ''}`}>
+        <BgVideo src={VIDEO.hello} className={styles.vVideo} />
+        <div className={styles.vShade} />
+        <div className={`${styles.wrap} ${styles.vInner}`}>
+        <div className={styles.vBody}>
           <p className={styles.kicker}>DAY 1 OF 7</p>
           <h2 className={styles.h2}>The first hello</h2>
           <p className={styles.lead}>She’s holding a book you’ve been meaning to read. Start a conversation.</p>
@@ -540,6 +551,7 @@ export default function Attraction() {
             <a href="#try" className={styles.cta}><Mic /> Record my greeting</a>
           </div>
         </div>
+        </div>
       </section>
 
       {/* ── 5. WHAT YOU'LL LEARN ── */}
@@ -555,14 +567,11 @@ export default function Attraction() {
       </section>
 
       {/* ── 6. OFFER ── */}
-      <section ref={offerRef} className={`${styles.offer} ${offerSeen ? styles.in : ''}`}>
-        <div className={`${styles.offerPhoto} ${styles.photo} ${styles.posOffer}`}>
-          <Img src={IMG.couple} className={styles.cover} />
-          <div className={styles.candle} />
-          <div className={styles.glints} />
-          <div className={styles.photoFade} />
-        </div>
-        <div className={styles.offerBody}>
+      <section ref={offerRef} className={`${styles.vSec} ${styles.vRight} ${offerSeen ? styles.in : ''}`}>
+        <BgVideo src={VIDEO.offer} className={styles.vVideo} />
+        <div className={styles.vShade} />
+        <div className={`${styles.wrap} ${styles.vInner}`}>
+        <div className={`${styles.vBody} ${styles.offerBody}`}>
           <p className={styles.eyebrow}>THE VOICE OF ATTRACTION</p>
           <h2 className={styles.h2}>7-Day Flirting <em>Challenge</em></h2>
           <p className={styles.lead}><em>Practise one real dating moment each day.</em></p>
@@ -573,6 +582,7 @@ export default function Attraction() {
           </ul>
           <div className={styles.priceRow}><span className={styles.price}>$4.99</span><span className={styles.priceNote}>— One-time payment</span></div>
           <a href="#checkout" className={`${styles.cta} ${styles.shine}`}>Start the 7-Day Challenge →</a>
+        </div>
         </div>
       </section>
 
