@@ -277,7 +277,7 @@
 .checkoutGrid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: stretch; }
 .orderCol { display: flex; flex-direction: column; }
 .orderPhoto { position: relative; border-radius: 16px; overflow: hidden; }
-.orderImg { display: block; width: 100%; height: auto; max-height: 300px; object-fit: cover; object-position: 50% 40%; animation: cine 18s ease-in-out infinite alternate; }
+.orderImg { display: block; width: 100%; height: auto; max-height: none; object-fit: contain; animation: none; }
 .streetlights { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle at 20% 25%, rgba(255, 210, 140, 0.22), transparent 16%), radial-gradient(circle at 80% 22%, rgba(255, 210, 140, 0.18), transparent 14%); animation: shimmer 9s ease-in-out infinite alternate; }
 .orderInfo { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 4px; }
 .orderTitle { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 500; margin: 0 0 4px; color: #fff; }
