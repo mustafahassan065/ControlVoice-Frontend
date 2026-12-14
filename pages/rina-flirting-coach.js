@@ -519,7 +519,7 @@ export default function Attraction() {
       </section>
 
       {/* ── 4. THE FIRST HELLO ── */}
-      <section ref={helloRef} className={`${styles.vSec} ${styles.vLeft} ${helloSeen ? styles.in : ''}`}>
+      <section ref={helloRef} className={`${styles.vSec} ${styles.vRight} ${helloSeen ? styles.in : ''}`}>
         <BgVideo src={VIDEO.hello} className={styles.vVideo} />
         <div className={styles.vShade} />
         <div className={`${styles.wrap} ${styles.vInner}`}>
