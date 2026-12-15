@@ -17,9 +17,10 @@ const media = id => ({ video: `/videos/lessons/lesson-${id}.mp4`, captions: `/vi
 
 
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
+const describe = e => (e instanceof ApiError ? `server answered ${e.status} (${e.code})` : 'could not reach the server (check NEXT_PUBLIC_API_URL / CORS)');
 async function rina(path, { method = 'GET', body, keepalive } = {}) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  const r = await fetch(`${API}/rina/${path}`, {
+  const r = await fetch(`${API}/rina/${path}`, {  // eslint-disable-line
     method, keepalive,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -741,7 +742,7 @@ export default function RinaCourse() {
     try { setMe(await rina('me')); setError(''); }
     catch (e) {
       if (e.status === 401) { router.push('/login?next=%2Frina-course'); return; }
-      setError('We could not load your programme. Please refresh the page.');
+      setError(`We could not load your programme: ${describe(e)}. Please refresh the page.`);
     }
   }, [router]);
 

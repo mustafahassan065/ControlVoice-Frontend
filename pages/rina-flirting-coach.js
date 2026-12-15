@@ -4,10 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '../styles/Attraction.module.css';
 
 /* ───────── CONFIG: yahan sirf yeh cheezein replace karni hain ───────── */
-// TEST: abhi payment button seedha course page par le jata hai ('/rina-course').
-// Real Stripe link aane par sirf is ek line ki value replace karo, e.g. 'https://buy.stripe.com/xxxx'
-// (Stripe ke "after payment" redirect mein bhi https://voicecontrol.tech/rina-course set karo.)
-const STRIPE_PAYMENT_LINK = '/rina-course'; // $4.99 challenge
+// Yahan apna Stripe Payment Link paste karo. Payment ke baad Stripe seedha /rina-course par bhejta hai
+// (Payment Link > After payment > Don't show confirmation page > redirect to https://voicecontrol.tech/rina-course)
+const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/REPLACE_ME'; // $4.99 challenge
 const AUDIO = {
   before: '/audio/before.mp3',        // same man, before coaching
   after: '/audio/after.mp3',          // same man, after coaching
