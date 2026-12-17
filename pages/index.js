@@ -110,6 +110,7 @@ export default function Home() {
           <div className={styles.navLinks}>
             <a href="/pricing">Pricing</a>
             <a href="/programs">Programs</a>
+            <a href="/academy">Academy</a>
             <a href="/login">Sign In</a>
           </div>
           <button className={styles.navCtaGold} onClick={() => router.push('/signup')}>
@@ -123,6 +124,7 @@ export default function Home() {
           <div className={styles.mobileNav}>
             <a href="/pricing" onClick={() => setMenuOpen(false)}>Pricing</a>
             <a href="/programs" onClick={() => setMenuOpen(false)}>Programs</a>
+            <a href="/academy" onClick={() => setMenuOpen(false)}>Academy</a>
             <a href="/login" onClick={() => setMenuOpen(false)}>Sign In</a>
             <a href="/signup" onClick={() => setMenuOpen(false)}>Start Free</a>
           </div>
@@ -302,6 +304,7 @@ export default function Home() {
               <p className={styles.footerColHead}>Product</p>
               <a href="/pricing">Pricing</a>
               <a href="/programs">Programs</a>
+              <a href="/academy">Academy</a>
               <a href="#">Voice Control Method</a>
             </div>
             <div className={styles.footerCol}>
