@@ -83,8 +83,8 @@ function BgVideo({ src, className }) {
     window.addEventListener('pointerdown', tap, { once: true });
     return () => { v.removeEventListener('canplay', go); window.removeEventListener('pointerdown', tap); };
   }, []);
-  if (bad) return <div className={`${className} ${styles.imgFallback}`} style={{ backgroundImage: `url(${IMG.rina})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />;
-  return <video ref={ref} className={className} src={src} poster={IMG.rina} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setBad(true)} />;
+  if (bad) return <div className={`${className} ${styles.imgFallback}`} />;
+  return <video ref={ref} className={className} src={src} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setBad(true)} />;
 }
 
 function useReveal(threshold = 0.25) {
