@@ -73,12 +73,18 @@ function Img({ src, className, alt = '' }) {
 function BgVideo({ src, className }) {
   const ref = useRef(null);
   const [bad, setBad] = useState(false);
-  useEffect(() => {
+  useEffect(() => {   // background videos always play (muted): some laptops report "reduced motion" and used to freeze them
     const v = ref.current; if (!v) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.pause();
+    v.muted = true;
+    const go = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+    go();
+    v.addEventListener('canplay', go);
+    const tap = () => go();   // last resort: browsers that block autoplay start it on the first touch/click
+    window.addEventListener('pointerdown', tap, { once: true });
+    return () => { v.removeEventListener('canplay', go); window.removeEventListener('pointerdown', tap); };
   }, []);
-  if (bad) return <div className={`${className} ${styles.imgFallback}`} />;
-  return <video ref={ref} className={className} src={src} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setBad(true)} />;
+  if (bad) return <div className={`${className} ${styles.imgFallback}`} style={{ backgroundImage: `url(${IMG.rina})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />;
+  return <video ref={ref} className={className} src={src} poster={IMG.rina} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setBad(true)} />;
 }
 
 function useReveal(threshold = 0.25) {
