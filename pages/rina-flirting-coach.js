@@ -2,11 +2,12 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '../styles/Attraction.module.css';
+import RinaVoiceDemo from '../components/RinaVoiceDemo';
 
 /* ───────── CONFIG: yahan sirf yeh cheezein replace karni hain ───────── */
-// Yahan apna Stripe Payment Link paste karo. Payment ke baad Stripe seedha /rina-course par bhejta hai
+// Yahan apna $5 (one-time, 24-hour pass) Stripe Payment Link paste karo. Apple Pay / Google Pay Stripe dashboard mein on hote hain. Payment ke baad Stripe seedha /rina-course par bhejta hai
 // (Payment Link > After payment > Don't show confirmation page > redirect to https://voicecontrol.tech/rina-course)
-const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/REPLACE_ME'; // $4.99 challenge
+const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/REPLACE_ME'; // $5 pass: 24 h, 5 live sessions x 60 s, 20 voice demos
 const AUDIO = {
   before: '/audio/before.mp3',        // same man, before coaching
   after: '/audio/after.mp3',          // same man, after coaching
@@ -19,7 +20,6 @@ const TOPIC_AUDIO = i => `/audio/topics/${i + 1}.mp3`;
 const IMG = {
   rina: '/images/rina.jpg',
   rinaAvatar: '/images/rina-avatar.jpg',
-  couple2: '/images/couple-walk.jpg',
   manFeedback: '/images/man-feedback.jpg',
 };
 /* Background videos — files ko /public/videos/ mein rakho (ya yahan path badlo) */
@@ -44,13 +44,6 @@ const PRACTISE = [
   { t: 'Creating playful tension', ex: '“Are you always this charming?”' },
   { t: 'Asking a woman out', ex: '“I’d love to take you to dinner. Are you free Friday?”' },
   { t: 'Communicating intimacy confidently', ex: '“Come a little closer… I want to tell you something.”' },
-];
-
-const PLANS = [
-  { name: 'First voice analysis', price: 'Free', note: '' },
-  { name: '7-Day Flirting Challenge', price: '$4.99', note: 'One-time', hot: true },
-  { name: 'Rina Dating Coach', price: '$9.99', note: '/month' },
-  { name: 'Rina Pro — all programs', price: '$19', note: '/month' },
 ];
 
 /* "I wish you were here… right now." — word start times (fraction of the clip) */
@@ -295,7 +288,6 @@ export default function Attraction() {
   const [helloRef, helloSeen] = useReveal(0.3);
   const [learnRef, learnSeen] = useReveal(0.2);
   const [offerRef, offerSeen] = useReveal(0.3);
-  const [coRef, coSeen] = useReveal(0.2);
 
   useEffect(() => {
     const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -397,7 +389,6 @@ export default function Attraction() {
         <div className={styles.navInner}>
           <div className={styles.navLogo} onClick={() => router.push('/')}>Voice<span>Control</span> AI</div>
           <div className={styles.navLinks}>
-            <a href="/pricing">Pricing</a>
             <a href="/programs">Programs</a>
             <a href="/login">Sign In</a>
           </div>
@@ -406,7 +397,6 @@ export default function Attraction() {
         </div>
         {menuOpen && (
           <div className={styles.mobileNav}>
-            <a href="/pricing" onClick={() => setMenuOpen(false)}>Pricing</a>
             <a href="/programs" onClick={() => setMenuOpen(false)}>Programs</a>
             <a href="/login" onClick={() => setMenuOpen(false)}>Sign In</a>
             <a href="/signup" onClick={() => setMenuOpen(false)}>Start Free</a>
@@ -444,6 +434,11 @@ export default function Attraction() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* ── 1b. FREE VOICE DEMO (top of the page: no email, no card) ── */}
+      <section id="demo" style={{ padding: '56px 18px 28px', background: 'linear-gradient(180deg, #1f050c, #2a0c16)' }}>
+        <RinaVoiceDemo mode="landing" payLink={STRIPE_PAYMENT_LINK} />
       </section>
 
       {/* ── 2. BEFORE / AFTER (compact demo) ── */}
@@ -575,56 +570,17 @@ export default function Attraction() {
         <div className={`${styles.wrap} ${styles.vInner}`}>
         <div className={`${styles.vBody} ${styles.offerBody}`}>
           <p className={styles.eyebrow}>THE VOICE OF ATTRACTION</p>
-          <h2 className={styles.h2}>7-Day Flirting <em>Challenge</em></h2>
-          <p className={styles.lead}><em>Practise one real dating moment each day.</em></p>
+          <h2 className={styles.h2}>Start Practicing <em>with Rina</em></h2>
+          <p className={styles.lead}><em>One day. Everything you need to hear the difference.</em></p>
           <ul className={styles.checks}>
-            {['7 guided voice exercises', 'Personal feedback from Rina', 'Before-and-after recordings'].map((b, i) => (
+            {['All 9 lessons with guided exercises', '5 live practice sessions with Rina', '20 custom voice demonstrations'].map((b, i) => (
               <li key={b} style={{ '--n': i }}><svg viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{b}</li>
             ))}
           </ul>
-          <div className={styles.priceRow}><span className={styles.price}>$4.99</span><span className={styles.priceNote}>— One-time payment</span></div>
-          <a href="#checkout" className={`${styles.cta} ${styles.shine}`}>Start the 7-Day Challenge →</a>
+          <div className={styles.priceRow}><span className={styles.price}>$5</span><span className={styles.priceNote}>— One-time payment</span></div>
+          <a href={STRIPE_PAYMENT_LINK} className={`${styles.cta} ${styles.shine}`}>Start Practicing with Rina — $5</a>
+          <p className={styles.small} style={{ marginTop: 12 }}>24-hour access · 5 live practice sessions · No subscription<br />Start with one day. Continue whenever you like.</p>
         </div>
-        </div>
-      </section>
-
-      {/* ── 7. PRICING COMPARISON ── */}
-      <section className={styles.plansSec}>
-        <div className={styles.wrap}>
-          <div className={styles.plans}>
-            {PLANS.map(p => (
-              <div key={p.name} className={`${styles.plan} ${p.hot ? styles.planHot : ''}`}>
-                <span>{p.name}</span><b>{p.price}<small>{p.note}</small></b>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 8. CHECKOUT ── */}
-      <section id="checkout" ref={coRef} className={`${styles.checkout} ${coSeen ? styles.in : ''}`}>
-        <div className={styles.wrap}>
-          <div className={styles.checkoutGrid}>
-            <div className={`${styles.orderCol} ${styles.photo}`}>
-              <h2 className={styles.h3}>Your order</h2>
-              <div className={styles.orderPhoto}><Img src={IMG.couple2} className={styles.orderImg} /><div className={styles.streetlights} /></div>
-              <div className={styles.orderInfo}>
-                <div>
-                  <h3 className={styles.orderTitle}>7-Day Flirting Challenge</h3>
-                  <p className={styles.small}>7 guided exercises · Personal feedback from Rina · Before-and-after recordings</p>
-                </div>
-                <div className={styles.totalRow}><span>Total</span><b>US$4.99</b></div>
-              </div>
-              <p className={styles.small}>One-time payment. No subscription.</p>
-            </div>
-            <div className={styles.payCard}>
-              <h2 className={styles.h3}>Secure checkout</h2>
-              <p className={styles.lead}>You’ll enter your email and card details on Stripe’s secure payment page — we never see or store your card.</p>
-              <div className={styles.payTotal}><span>7-Day Flirting Challenge</span><b>US$4.99</b></div>
-              <a href={STRIPE_PAYMENT_LINK} className={`${styles.cta} ${styles.ctaFull}`}>Pay US$4.99</a>
-              <p className={styles.small}>One-time payment · Instant access after payment.</p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -636,7 +592,6 @@ export default function Attraction() {
             <div className={styles.footerCols}>
               <div className={styles.footerCol}>
                 <p>Product</p>
-                <a href="/pricing">Pricing</a>
                 <a href="/programs">Programs</a>
                 <a href="#">Voice Control Method</a>
               </div>

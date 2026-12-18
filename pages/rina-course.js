@@ -11,6 +11,7 @@ import Head from 'next/head';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import s from '../styles/RinaCourse.module.css';
+import RinaVoiceDemo from '../components/RinaVoiceDemo';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const media = id => ({ video: `/videos/lessons/lesson-${id}.mp4`, captions: `/videos/lessons/lesson-${id}.vtt`, thumb: `/images/lessons/${id}.jpg` });
@@ -30,6 +31,7 @@ async function rina(path, { method = 'GET', body, keepalive } = {}) {
   return d;
 }
 const mmss = n => { n = Math.max(0, Math.round(n)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+const noLive = e => !e || !e.active || (e.sessionsLeft != null ? e.sessionsLeft <= 0 : e.remainingSeconds < 60);
 const mins = n => Math.floor(Math.max(0, n) / 60);
 const timeLeft = ms => { if (ms <= 0) return 'expired'; const h = Math.floor(ms / 3600e3); return h >= 48 ? `${Math.floor(h / 24)} days` : h >= 1 ? `${h} hr` : `${Math.max(1, Math.floor(ms / 60e3))} min`; };
 
@@ -344,7 +346,7 @@ const ERR = {
   locked: 'This lesson is not included in your plan.',
   plan_limit: 'This option is part of the full programme.',
   session_active: 'You already have a live session open (maybe in another tab). End it first.',
-  no_sessions: 'You have used the live session included in your plan.',
+  no_sessions: 'You have used all the live sessions included in your pass.',
   no_minutes: 'You have no live coaching minutes left.',
   avatar_unavailable: 'Rina could not connect just now. Your allowance was not used. Please try again in a minute.',
 };
@@ -356,7 +358,7 @@ const CHOICES = [
   { mode: 'free', label: 'Talk to Rina about anything', free: true },
 ];
 
-function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, practised = true }) {
+function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, practised = true, line = null, autoStart = false }) {
   const info = me.ent;
   const [phase, setPhase] = useState('idle'); // idle | starting | live | ending | summary
   const [consent, setConsent] = useState(!!me.consent);
@@ -366,7 +368,7 @@ function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, pra
   const [err, setErr] = useState('');
   const ref = useRef({});
   const fullLink = me.plans.find(p => p.key === 'full')?.stripeLink;
-  const blocked = !info || !info.active ? 'ended' : info.remainingSeconds < 60 ? 'minutes' : info.sessionsLeft === 0 ? 'sessions' : null;
+  const blocked = !info || !info.active ? 'ended' : info.sessionsLeft != null ? (info.sessionsLeft <= 0 ? 'sessions' : null) : info.remainingSeconds < 60 ? 'minutes' : null;
 
   const end = useCallback(async () => {
     const sid = ref.current.sid;
@@ -387,11 +389,16 @@ function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, pra
   async function start(mode) {
     setErr(''); setPhase('starting');
     try {
-      const d = await rina('session/start', { method: 'POST', body: { lesson: lessonId, mode, consent: true } });
+      const d = await rina('session/start', { method: 'POST', body: line ? { sentence: line.sentence, style: line.style, consent: true } : { lesson: lessonId, mode, consent: true } });
       ref.current = { sid: d.sessionId, endsAt: Date.now() + d.maxSeconds * 1000 };
       setSess(d); setLeft(d.maxSeconds); setOut(null); setPhase('live');
     } catch (e) { setErr(ERR[e.code] || 'Something went wrong. Please try again.'); setPhase('idle'); refresh(); }
   }
+
+  useEffect(() => {   // "Practice with Rina" from the voice-demo box: starts once, only because the user pressed that button
+    if (autoStart && line && me.consent && !blocked && !ref.current.auto) { ref.current.auto = true; start('line'); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {   // countdown: ends the session automatically when the allowance runs out
     if (phase !== 'live') return;
@@ -447,12 +454,12 @@ function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, pra
       <h4 className={s.choiceHead}>What would you like to do next?</h4>
       <div className={s.choices}>
         {CHOICES.map(c => {
-          const locked = (c.free && !info.freeTalk) || info.remainingSeconds < 60 || info.sessionsLeft === 0 || (c.mode === 'continue' && !lessonId);
+          const locked = (c.free && !info.freeTalk) || noLive(info) || (c.mode === 'continue' && !lessonId);
           return <button key={c.mode} className={s.choice} disabled={locked} onClick={() => start(c.mode)}>{c.label}</button>;
         })}
         <button className={`${s.choice} ${s.choiceMain}`} onClick={onNext}>{nextLabel || 'Finish and continue'}</button>
       </div>
-      {(info.remainingSeconds < 60 || info.sessionsLeft === 0) && <p className={s.small}>You are out of live coaching for now. <a href={fullLink} className={s.link}>Unlock more</a></p>}
+      {noLive(info) && <p className={s.small}>You are out of live sessions for now. <a href="#upgrade" className={s.link}>See upgrade and extension options</a></p>}
       {err && <p className={s.err}>{err}</p>}
     </div>
   );
@@ -461,9 +468,9 @@ function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, pra
     <div className={s.startBox}>
       {quote && <p className={s.rinaQuote}>“{quote}”</p>}
       <div className={s.allow}>
-        <span><b>{mins(info?.remainingSeconds || 0)} min</b> of live coaching left</span>
-        {info && <span>This session: up to <b>{mins(Math.min(info.remainingSeconds, info.sessionMaxSeconds))} min</b></span>}
-        {info?.sessionsLeft != null && <span><b>{info.sessionsLeft}</b> live session{info.sessionsLeft === 1 ? '' : 's'} included</span>}
+        {info?.sessionsLeft != null
+          ? <><span><b>{info.sessionsLeft}</b> of {info.sessionsMax} live sessions left</span><span>This session: up to <b>{info.sessionMaxSeconds} seconds</b></span></>
+          : <><span><b>{mins(info?.remainingSeconds || 0)} min</b> of live coaching left</span>{info && <span>This session: up to <b>{mins(Math.min(info.remainingSeconds, info.sessionMaxSeconds))} min</b></span>}</>}
       </div>
       {!practised && <p className={s.nudge}>Tip: watch the film and say the exercises aloud first. You’ll get far more from your live minutes.</p>}
       <label className={s.consent}>
@@ -472,11 +479,11 @@ function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, pra
       </label>
       {blocked ? (
         <p className={s.err}>
-          {blocked === 'ended' && 'Your access has ended. '}{blocked === 'minutes' && 'You have no live coaching minutes left. '}{blocked === 'sessions' && 'You have used the live session included in your plan. '}
-          <a className={s.link} href={blocked === 'minutes' ? me.topUp.stripeLink : fullLink}>{blocked === 'minutes' ? 'Add more minutes' : 'Unlock the full programme'}</a>
+          {blocked === 'ended' && 'Your access has ended. '}{blocked === 'minutes' && 'You have no live coaching minutes left. '}{blocked === 'sessions' && 'You have used all 5 live sessions in your pass. '}
+          <a className={s.link} href="#upgrade">See upgrade and extension options</a>
         </p>
       ) : (
-        <button className={s.cta} disabled={!consent} onClick={() => start(lessonId ? 'lesson' : 'free')}>{cta || 'Start your session with Rina'}</button>
+        <button className={s.cta} disabled={!consent} onClick={() => start(line ? 'line' : lessonId ? 'lesson' : 'free')}>{cta || 'Start your session with Rina'}</button>
       )}
       {err && <p className={s.err}>{err}</p>}
     </div>
@@ -486,20 +493,25 @@ function LiveSession({ lessonId, me, refresh, onNext, nextLabel, quote, cta, pra
 /* ═══════════ VIEWS ═══════════ */
 const STATUS = { completed: 'Completed', in_progress: 'In progress', none: 'Not started' };
 
+const PLAN_LINE = p => p.key === 'intro'
+  ? 'All nine lessons · 5 live sessions of up to 60 seconds · 20 voice demonstrations · 24-hour access'
+  : `${p.lessons === 'all' ? 'All nine lessons' : 'Lesson 1'} · ${p.liveMinutes} min live coaching · ${p.accessHours >= 48 ? `${Math.round(p.accessHours / 24)}-day` : `${p.accessHours}-hour`} access`;
+
 function Unlock({ me, first, refresh }) {
   const ent = me.ent;
   return (
     <section className={s.unlock}>
       <Img src="/images/rina-avatar.jpg" className={s.avatarLg} alt="Rina" />
       <h1 className={s.h1}>{ent ? 'Your access has ended' : `Welcome, ${first}`}</h1>
-      <p className={s.lead}>Choose how you’d like to start. After payment your lessons open on this page straight away.</p>
-      <div className={s.planRow}>
-        {me.plans.map(p => (
+      <p className={s.lead}>{ent ? 'Choose how you’d like to continue.' : 'One simple pass. After payment your lessons open on this page straight away.'}</p>
+      <div className={s.planRow} style={ent ? undefined : { gridTemplateColumns: 'minmax(0, 420px)', justifyContent: 'center' }}>
+        {(ent ? me.plans : me.plans.filter(p => p.key === 'intro')).map(p => (
           <div key={p.key} className={`${s.planCard} ${p.key === 'full' ? s.planMain : ''}`}>
             <h3>{p.name}</h3>
             <p className={s.price}>${p.priceUsd}<small>{p.recurring ? ' / month' : ' one-time'}</small></p>
-            <p className={s.small}>{p.lessons === 'all' ? 'All nine lessons' : 'Lesson 1'} · {p.liveMinutes} min live coaching · {p.accessHours >= 48 ? `${Math.round(p.accessHours / 24)}-day` : `${p.accessHours}-hour`} access</p>
-            <a className={s.cta} href={p.stripeLink}>Get {p.name}</a>
+            <p className={s.small}>{PLAN_LINE(p)}</p>
+            <a className={s.cta} href={p.stripeLink}>{p.key === 'intro' ? 'Start Practicing with Rina — $5' : `Get ${p.name}`}</a>
+            {p.key === 'intro' && <p className={s.small}>24-hour access · 5 live practice sessions · No subscription<br />Start with one day. Continue whenever you like.</p>}
             {me.devGrant && <button className={s.ghost} onClick={async () => { await rina('dev-grant', { method: 'POST', body: { plan: p.key } }); refresh(); }}>Test: open without payment</button>}
           </div>
         ))}
@@ -508,7 +520,7 @@ function Unlock({ me, first, refresh }) {
   );
 }
 
-function Dashboard({ me, refresh, go }) {
+function Dashboard({ me, refresh, go, startLine }) {
   const [goal, setGoal] = useState(null);
   const [saved, setSaved] = useState(false);
   const ent = me.ent;
@@ -539,9 +551,11 @@ function Dashboard({ me, refresh, go }) {
           <button className={s.ghostLink} onClick={() => go('talk')}>Talk to Rina</button>
         </div>
         <p className={s.chips}>
-          <span><b>{mins(ent.remainingSeconds)} min</b> live coaching left</span>
+          {ent.sessionsLeft != null
+            ? <span><b>{ent.sessionsLeft} of {ent.sessionsMax}</b> live sessions left</span>
+            : <span><b>{mins(ent.remainingSeconds)} min</b> live coaching left</span>}
           <span>{ent.planName}: access ends in <b>{timeLeft(ent.expiresAt - Date.now())}</b></span>
-          {ent.plan === 'intro' && <a className={s.link} href={fullLink}>Unlock all nine lessons</a>}
+          {ent.plan === 'intro' && <a className={s.link} href="#upgrade">Upgrade or extend</a>}
         </p>
       </div>
     </section>
@@ -556,6 +570,10 @@ function Dashboard({ me, refresh, go }) {
         {fb.next && <p className={s.challengeLine}><b>Your next challenge:</b> {fb.next}</p>}
       </section>
     )}
+
+    <section className={s.band} id="voice-demo">
+      <RinaVoiceDemo mode="course" ent={ent} onChange={refresh} onPractice={startLine} />
+    </section>
 
     <section className={s.band}>
       <h2 className={s.h2}>Your lessons</h2>
@@ -580,6 +598,27 @@ function Dashboard({ me, refresh, go }) {
             </article>
           );
         })}
+      </div>
+    </section>
+
+    <section className={s.band} id="upgrade">
+      <h2 className={s.h2}>Upgrade or extend your access</h2>
+      <p className={s.lead}>Need more time with Rina? Pick what suits you. Everything you have done so far stays saved.</p>
+      <div className={s.planRow} style={{ marginTop: 6 }}>
+        {me.plans.map(p => (
+          <div key={p.key} className={`${s.planCard} ${p.key === 'full' ? s.planMain : ''}`}>
+            <h3>{p.key === 'intro' ? 'Another 24-hour pass' : p.name}</h3>
+            <p className={s.price}>${p.priceUsd}<small>{p.recurring ? ' / month' : ' one-time'}</small></p>
+            <p className={s.small}>{PLAN_LINE(p)}</p>
+            <a className={p.key === 'full' ? s.cta : s.ghost} href={p.stripeLink}>{p.key === 'intro' ? 'Buy another pass' : `Get ${p.name}`}</a>
+          </div>
+        ))}
+        <div className={s.planCard}>
+          <h3>{me.topUp.name}</h3>
+          <p className={s.price}>${me.topUp.priceUsd}<small> one-time</small></p>
+          <p className={s.small}>{me.topUp.minutes} extra minutes of live coaching added to your allowance.</p>
+          <a className={s.ghost} href={me.topUp.stripeLink}>Add minutes</a>
+        </div>
       </div>
     </section>
 
@@ -621,7 +660,7 @@ function Lesson({ id, me, refresh, go }) {
   const practised = lesson.exercises.every((_, i) => local.exercises[i]);
   const next = LESSONS.find(l => l.id === id + 1);
   const nextOk = next && me.ent.lessons.includes(next.id);
-  const noLive = me.ent.remainingSeconds < 60 || me.ent.sessionsLeft === 0;
+  const outOfLive = noLive(me.ent);
   const R = lesson.rina;
 
   return (<>
@@ -682,18 +721,10 @@ function Lesson({ id, me, refresh, go }) {
       <LiveSession key={id} lessonId={id} me={me} refresh={refresh} quote={R.quote} cta={R.cta} practised={practised}
         onNext={() => go(nextOk ? 'lesson' : 'dash', nextOk ? next.id : undefined)} nextLabel={nextOk ? `Finish and continue to Lesson ${next.id}` : 'Back to my lessons'} />
       <p className={s.small}>{R.after}</p>
-      {st(id) !== 'completed' && noLive && (
+      {st(id) !== 'completed' && outOfLive && (
         <button className={s.linkBtn} onClick={async () => { await patch({ manualComplete: true }); refresh(); }}>Mark this lesson as completed</button>
       )}
     </section>
-
-    {id === 1 && st(1) === 'completed' && me.ent.plan === 'intro' && (
-      <section className={s.sec}><div className={s.invite}>
-        <h2 className={s.h2}>You finished Lesson 1</h2>
-        <p className={s.lead}>Eight more lessons, eight more cinematic films and a guided session with Rina for each one are waiting.</p>
-        <a className={s.cta} href={fullLink}>Unlock the complete programme</a>
-      </div></section>
-    )}
 
     {lesson.final && (
       <section className={s.sec}>
@@ -729,8 +760,26 @@ function Talk({ me, refresh, go }) {
   );
 }
 
+function LinePractice({ line, me, refresh, go }) {
+  return (
+    <section className={`${s.sec} ${s.rinaSec}`}>
+      <div className={s.rinaHead}>
+        <Img src="/images/rina.jpg" className={s.rinaImg} alt="Rina" />
+        <div>
+          <h1 className={s.h1}>Practice with Rina</h1>
+          <p className={s.lead}>Your line, delivered {line.style.toLowerCase()}:</p>
+          <p className={s.prose}>“{line.sentence}”</p>
+        </div>
+      </div>
+      <LiveSession key={line.at} lessonId={null} line={line} autoStart me={me} refresh={refresh} cta="Start my practice with Rina"
+        onNext={() => go('dash')} nextLabel="Back to my lessons" />
+    </section>
+  );
+}
+
 /* ═══════════ PAGE ═══════════ */
 const parseHash = h => { const m = /^#lesson-(\d)$/.exec(h || ''); return m ? { v: 'lesson', id: +m[1] } : h === '#talk' ? { v: 'talk' } : { v: 'dash' }; };
+const scrollToHash = () => { const id = (window.location.hash || '').slice(1); if (id === 'upgrade' || id === 'voice-demo') setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 80); };
 
 export default function RinaCourse() {
   const router = useRouter();
@@ -748,14 +797,15 @@ export default function RinaCourse() {
 
   useEffect(() => {
     if (!localStorage.getItem('token')) { router.push('/login?next=%2Frina-course'); return; }
-    refresh(); setView(parseHash(window.location.hash));
-    const pop = () => { setView(parseHash(window.location.hash)); window.scrollTo(0, 0); };
+    refresh(); setView(parseHash(window.location.hash)); scrollToHash();
+    const pop = () => { setView(parseHash(window.location.hash)); window.scrollTo(0, 0); scrollToHash(); };
     window.addEventListener('hashchange', pop);
     return () => window.removeEventListener('hashchange', pop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const go = (v, id) => { window.location.hash = v === 'lesson' ? `lesson-${id}` : v === 'talk' ? 'talk' : ''; if (v === 'dash') history.replaceState(null, '', window.location.pathname); setView(v === 'lesson' ? { v, id } : { v }); window.scrollTo(0, 0); };
+  const startLine = (sentence, style) => { setView({ v: 'line', line: { sentence, style, at: Date.now() } }); window.scrollTo(0, 0); };
   const active = me?.ent?.active;
 
   return (
@@ -780,7 +830,8 @@ export default function RinaCourse() {
           : !me ? <Spinner />
           : view.v === 'lesson' && LESSONS.some(l => l.id === view.id) ? <Lesson key={view.id} id={view.id} me={me} refresh={refresh} go={go} />
           : view.v === 'talk' ? <Talk me={me} refresh={refresh} go={go} />
-          : <Dashboard me={me} refresh={refresh} go={go} />}
+          : view.v === 'line' ? <LinePractice line={view.line} me={me} refresh={refresh} go={go} />
+          : <Dashboard me={me} refresh={refresh} go={go} startLine={startLine} />}
       </main>
       <footer className={s.footer}>© {new Date().getFullYear()} Voice Control AI</footer>
     </div>
