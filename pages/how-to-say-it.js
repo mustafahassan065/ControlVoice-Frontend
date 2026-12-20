@@ -1,10 +1,20 @@
 /* Voice Control AI: "How should I say this?"   pages/how-to-say-it.js   (styles/HowToSay.module.css)
    Audio only. Free: 2 sentences per account (sign in / sign up first). Then Weekly / Monthly plans (Stripe Payment Links, subscription managed with the site login). */
 import Head from 'next/head';
+import Script from 'next/script';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import s from '../styles/HowToSay.module.css';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
+const YM_ID = 115230338;   // Yandex Metrika counter
+
+const YM_CODE = `(function(m,e,t,r,i,k,a){
+  m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+  m[i].l=1*new Date();
+  for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+  k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=${YM_ID}', 'ym');
+ym(${YM_ID}, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});`;
 
 // ── Stripe Payment Links: paste YOUR two links here (Stripe → Payment links). See the steps in the delivery notes. ──
 const LINKS = {
@@ -204,6 +214,8 @@ export default function HowToSay() {
         <meta name="description" content="Type your sentence. Hear how to say it." />
         <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,600;1,8..60,700&display=swap" rel="stylesheet" />
       </Head>
+      <Script id="yandex-metrika" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: YM_CODE }} />
+      <noscript><div><img src={`https://mc.yandex.ru/watch/${YM_ID}`} style={{ position: 'absolute', left: '-9999px' }} alt="" /></div></noscript>
       <audio ref={audio} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
 
       <header className={s.header}>
@@ -258,7 +270,10 @@ export default function HowToSay() {
         )}
         {subscribed && <p className={s.free}><b>{left}</b> of {me.dailyLimit} characters left today · replays are always free</p>}
 
-        
+        <a className={s.rina} href={RINA_URL}>
+          <span>Want to practise speaking with an AI coach?</span>
+          <b>Meet Rina — Your Personal AI Voice Coach →</b>
+        </a>
       </main>
 
       {showPaywall && (
