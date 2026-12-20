@@ -1,5 +1,4 @@
-/* Voice Control AI: "How should I say this?"   pages/how-to-say-it.js   (styles/HowToSay.module.css)
-   Audio only. Free: 2 sentences per account (sign in / sign up first). Then Weekly / Monthly plans (Stripe Payment Links, subscription managed with the site login). */
+
 import Head from 'next/head';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import s from '../styles/HowToSay.module.css';
@@ -255,10 +254,7 @@ export default function HowToSay() {
         )}
         {subscribed && <p className={s.free}><b>{left}</b> of {me.dailyLimit} characters left today · replays are always free</p>}
 
-        <a className={s.rina} href={RINA_URL}>
-          <span>Want to practise speaking with an AI coach?</span>
-          <b>Meet Rina — Your Personal AI Voice Coach →</b>
-        </a>
+        
       </main>
 
       {showPaywall && (
