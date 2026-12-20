@@ -101,6 +101,8 @@ export default function HowToSay() {
   const audio = useRef(null);
   const paywallRef = useRef(null);
   const restored = useRef(false);
+  const t0 = useRef(0);              // moment the button was pressed (to measure the time to the first spoken word)
+  const srv = useRef(null);          // the server's own timing for that request
 
   const subscribed = !!me?.subscribed;
   const freeLeft = me ? (me.freeLeft ?? FREE_TOTAL) : FREE_TOTAL;
@@ -145,6 +147,15 @@ export default function HowToSay() {
   const hasAudio = key && cache.current.has(ck);
   const showPaywall = !!me && !subscribed && freeLeft <= 0;
 
+  function firstAudio(e) {          // runs when real speech (not the silent unlock clip) starts playing
+    setPlaying(true);
+    if (!t0.current || !String(e.currentTarget.currentSrc || '').startsWith('blob:')) return;
+    const ms = Math.round(performance.now() - t0.current);
+    t0.current = 0;
+    try { console.debug('[SAIT] time to first spoken word:', ms, 'ms', srv.current ? `(server: analysis ${srv.current.analysisMs} ms, speech ${srv.current.speechMs} ms)` : '(replay)'); } catch {}
+    try { if (window.ym) window.ym(YM_ID, 'params', { first_word_ms: ms, analysis_ms: srv.current?.analysisMs, speech_ms: srv.current?.speechMs }); } catch {}
+  }
+
   function play(url) {
     const a = audio.current; if (!a) return;
     a.src = url; a.currentTime = 0;
@@ -157,6 +168,7 @@ export default function HowToSay() {
 
   async function hear() {
     setErr(''); setNote('');
+    t0.current = performance.now(); srv.current = null;
     if (!key) { setErr(MSG.empty); return; }
     if (!me) { login(PAGE_PATH); return; }            // free sentences belong to an account: sign in or sign up first
     const a = audio.current;
@@ -174,6 +186,7 @@ export default function HowToSay() {
         setMe(m => (m ? { ...m, freeLeft: d.left } : m));
       }
       const url = toUrl(d.audio);
+      srv.current = d.timing || null;
       cache.current.set(ck, url); metas.current.set(ck, d.context || ''); bump(n => n + 1);
       play(url);
     } catch (e) {
@@ -205,7 +218,7 @@ export default function HowToSay() {
   }
 
   const left = me ? Math.max(0, me.dailyLimit - me.usedToday) : 0;
-  const label = busy ? 'Voice Control AI is thinking…' : hasAudio ? 'Replay' : 'Hear It';
+  const label = busy ? 'Preparing your voice…' : hasAudio ? 'Replay' : 'Hear It';
 
   return (
     <div className={s.page}>
@@ -216,7 +229,7 @@ export default function HowToSay() {
       </Head>
       <Script id="yandex-metrika" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: YM_CODE }} />
       <noscript><div><img src={`https://mc.yandex.ru/watch/${YM_ID}`} style={{ position: 'absolute', left: '-9999px' }} alt="" /></div></noscript>
-      <audio ref={audio} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+      <audio ref={audio} onPlay={firstAudio} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
 
       <header className={s.header}>
         <a href="/" aria-label="Voice Control AI"><Logo /></a>
@@ -231,7 +244,7 @@ export default function HowToSay() {
           <label className={s.sr} htmlFor="vm-text">Your sentence</label>
           <textarea id="vm-text" className={s.input} rows={2} maxLength={MAX} value={text} placeholder="Enter your sentence here..."
             onChange={e => { setText(e.target.value); setErr(''); }} />
-          <div className={`${s.wave} ${playing ? s.waveOn : ''}`} aria-hidden="true">
+          <div className={`${s.wave} ${playing || busy ? s.waveOn : ''}`} aria-hidden="true">
             {BARS.map((h, i) => <i key={i} style={{ height: h, '--i': i % 12 }} />)}
           </div>
           <button type="button" className={s.hear} onClick={hear} disabled={busy || working}>
