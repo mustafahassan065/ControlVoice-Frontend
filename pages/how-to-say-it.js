@@ -205,7 +205,7 @@ export default function HowToSay() {
   }
 
   const left = me ? Math.max(0, me.dailyLimit - me.usedToday) : 0;
-  const label = busy ? 'Rina is thinking…' : hasAudio ? 'Replay' : 'Hear It';
+  const label = busy ? 'Voice Control AI is thinking…' : hasAudio ? 'Replay' : 'Hear It';
 
   return (
     <div className={s.page}>
