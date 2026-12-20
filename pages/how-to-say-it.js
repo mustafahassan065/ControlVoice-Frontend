@@ -258,10 +258,7 @@ export default function HowToSay() {
         )}
         {subscribed && <p className={s.free}><b>{left}</b> of {me.dailyLimit} characters left today · replays are always free</p>}
 
-        <a className={s.rina} href={RINA_URL}>
-          <span>Want to practise speaking with an AI coach?</span>
-          <b>Meet Rina — Your Personal AI Voice Coach →</b>
-        </a>
+        
       </main>
 
       {showPaywall && (
