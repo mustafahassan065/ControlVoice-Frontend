@@ -1,4 +1,5 @@
-
+/* Voice Control AI: "How should I say this?"   pages/how-to-say-it.js   (styles/HowToSay.module.css)
+   Audio only. Free: 2 sentences per account (sign in / sign up first). Then Weekly / Monthly plans (Stripe Payment Links, subscription managed with the site login). */
 import Head from 'next/head';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import s from '../styles/HowToSay.module.css';
@@ -20,8 +21,8 @@ const MAX = 250;
 const FREE_TOTAL = 2;
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const CONTEXT_OPTS = [
-  ['auto', 'Auto (recommended)'], ['business', 'Business meeting'], ['presentation', 'Presentation'], ['interview', 'Job interview'],
-  ['romantic', 'Romantic date'], ['friendly', 'Friendly conversation'], ['ielts', 'IELTS speaking test'], ['negotiation', 'Negotiation'], ['everyday', 'Everyday communication'],
+  ['auto', 'Auto (recommended)'], ['business', 'Business meeting'], ['presentation', 'Executive presentation'], ['interview', 'Job interview'],
+  ['romantic', 'Romantic date'], ['negotiation', 'Negotiation'], ['friendly', 'Friendly conversation'], ['ielts', 'IELTS speaking'], ['public', 'Public speaking'],
 ];
 const VOICE_OPTS = [['auto', 'Auto'], ['female', 'Female'], ['male', 'Male']];
 const BARS = [3, 4, 6, 9, 13, 18, 24, 31, 38, 30, 22, 16, 12, 9, 14, 19, 12, 8, 6, 9, 16, 26, 36, 44, 52, 44, 34, 24, 16, 12, 18, 28, 40, 48, 40, 28, 18, 12, 9, 13, 17, 12, 8, 6, 10, 20, 32, 44, 52, 44, 32, 20, 12, 9, 7, 5, 4, 3, 3, 3, 3];
@@ -89,6 +90,7 @@ export default function HowToSay() {
   const cache = useRef(new Map());   // sentence -> blob url: replays never touch the server
   const audio = useRef(null);
   const paywallRef = useRef(null);
+  const restored = useRef(false);
 
   const subscribed = !!me?.subscribed;
   const freeLeft = me ? (me.freeLeft ?? FREE_TOTAL) : FREE_TOTAL;
@@ -104,6 +106,7 @@ export default function HowToSay() {
       const pend = JSON.parse(sessionStorage.getItem('vm_pending') || 'null');
       if (pend) {
         sessionStorage.removeItem('vm_pending');
+        restored.current = true;
         if (pend.text) setText(String(pend.text).slice(0, MAX));
         if (pend.ctx) setCtx(pend.ctx);
         if (pend.vc) setVc(pend.vc);
@@ -115,6 +118,7 @@ export default function HowToSay() {
     const sid = q.get('session_id');
     (async () => {
       let m = await loadMe();
+      if (m && !restored.current && (m.voicePref === 'female' || m.voicePref === 'male')) setVc(m.voicePref);   // remembered voice
       if (sid && tok()) {                       // customer just came back from Stripe
         setWorking(true);
         try { m = await api('claim', { auth: true, body: { sessionId: sid } }); setMe(m); setNote('Thank you. Your subscription is active.'); }
@@ -223,7 +227,7 @@ export default function HowToSay() {
           </button>
           {hasAudio && metas.current.get(ck) ? <p className={s.meta}>Delivery style: {metas.current.get(ck)}</p> : null}
           <button type="button" className={s.custBtn} aria-expanded={custom} onClick={() => setCustom(c => !c)}>
-            {custom ? 'Hide options' : 'Customize'}
+            {custom ? 'Hide options' : vc === 'auto' ? 'Customize' : `Customize · ${vc} voice`}
           </button>
           {custom && (
             <div className={s.opts}>
@@ -254,7 +258,10 @@ export default function HowToSay() {
         )}
         {subscribed && <p className={s.free}><b>{left}</b> of {me.dailyLimit} characters left today · replays are always free</p>}
 
-        
+        <a className={s.rina} href={RINA_URL}>
+          <span>Want to practise speaking with an AI coach?</span>
+          <b>Meet Rina — Your Personal AI Voice Coach →</b>
+        </a>
       </main>
 
       {showPaywall && (
