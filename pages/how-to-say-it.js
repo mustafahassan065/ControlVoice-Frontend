@@ -1,5 +1,5 @@
 /* Voice Control AI: "How should I say this?"   pages/how-to-say-it.js   (styles/HowToSay.module.css)
-   Audio only. Free: 2 sentences, no registration. Then Weekly / Monthly plans (Stripe Payment Links, subscription managed with the site login). */
+   Audio only. Free: 2 sentences per account (sign in / sign up first). Then Weekly / Monthly plans (Stripe Payment Links, subscription managed with the site login). */
 import Head from 'next/head';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import s from '../styles/HowToSay.module.css';
@@ -20,6 +20,11 @@ const PAGE_PATH = '/how-to-say-it';
 const MAX = 250;
 const FREE_TOTAL = 2;
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const CONTEXT_OPTS = [
+  ['auto', 'Auto (recommended)'], ['business', 'Business meeting'], ['presentation', 'Presentation'], ['interview', 'Job interview'],
+  ['romantic', 'Romantic date'], ['friendly', 'Friendly conversation'], ['ielts', 'IELTS speaking test'], ['negotiation', 'Negotiation'], ['everyday', 'Everyday communication'],
+];
+const VOICE_OPTS = [['auto', 'Auto'], ['female', 'Female'], ['male', 'Male']];
 const BARS = [3, 4, 6, 9, 13, 18, 24, 31, 38, 30, 22, 16, 12, 9, 14, 19, 12, 8, 6, 9, 16, 26, 36, 44, 52, 44, 34, 24, 16, 12, 18, 28, 40, 48, 40, 28, 18, 12, 9, 13, 17, 12, 8, 6, 10, 20, 32, 44, 52, 44, 32, 20, 12, 9, 7, 5, 4, 3, 3, 3, 3];
 
 const MSG = {
@@ -27,6 +32,7 @@ const MSG = {
   empty: 'Type a sentence first.',
   not_allowed: 'Please try a different, friendlier sentence.',
   rate_limited: 'You are going a little fast. Please wait a few minutes and try again.',
+  ip_limit: 'Too many free trials were used from this network today. Please subscribe, or try again tomorrow.',
   busy: 'The free demo is very busy right now. Please try again later.',
   unavailable: 'The voice is not available right now. Nothing was used. Please try again in a moment.',
   stripe_unavailable: 'We could not reach the payment system. Please try again in a moment.',
@@ -52,13 +58,6 @@ const toUrl = b64 => {
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' }));
 };
-const anonId = () => {
-  try {
-    let a = localStorage.getItem('vm_anon');
-    if (!a) { a = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('vm_anon', a); }
-    return a;
-  } catch { return ''; }
-};
 const norm = t => t.trim().replace(/\s+/g, ' ');
 const dateFmt = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -78,18 +77,22 @@ export default function HowToSay() {
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [err, setErr] = useState('');
-  const [freeLeft, setFreeLeft] = useState(FREE_TOTAL);
   const [me, setMe] = useState(null);          // account + subscription (null = not signed in)
   const [plan, setPlan] = useState('monthly');
   const [, bump] = useState(0);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState('');
+  const [ctx, setCtx] = useState('auto');
+  const [vc, setVc] = useState('auto');
+  const [custom, setCustom] = useState(false);
+  const metas = useRef(new Map());   // sentence+options -> detected context label
   const cache = useRef(new Map());   // sentence -> blob url: replays never touch the server
   const audio = useRef(null);
   const paywallRef = useRef(null);
 
   const subscribed = !!me?.subscribed;
+  const freeLeft = me ? (me.freeLeft ?? FREE_TOTAL) : FREE_TOTAL;
 
   const loadMe = useCallback(async () => {
     if (!tok()) { setMe(null); return null; }
@@ -98,7 +101,16 @@ export default function HowToSay() {
   }, []);
 
   useEffect(() => {
-    try { const used = Math.min(FREE_TOTAL, +(localStorage.getItem('vm_free_used') || 0)); setFreeLeft(FREE_TOTAL - used); } catch {}
+    try {                                      // the visitor signed in from this page: bring their sentence back
+      const pend = JSON.parse(sessionStorage.getItem('vm_pending') || 'null');
+      if (pend) {
+        sessionStorage.removeItem('vm_pending');
+        if (pend.text) setText(String(pend.text).slice(0, MAX));
+        if (pend.ctx) setCtx(pend.ctx);
+        if (pend.vc) setVc(pend.vc);
+        if (pend.ctx !== 'auto' || pend.vc !== 'auto') setCustom(true);
+      }
+    } catch {}
     const q = new URLSearchParams(window.location.search);
     if (q.get('plan') === 'weekly' || q.get('plan') === 'monthly') setPlan(q.get('plan'));
     const sid = q.get('session_id');
@@ -116,42 +128,46 @@ export default function HowToSay() {
   }, [loadMe]);
 
   const key = norm(text);
-  const hasAudio = key && cache.current.has(key);
-  const showPaywall = !subscribed && freeLeft <= 0;
+  const ck = `${key}|${ctx}|${vc}`;           // different context or voice = different audio
+  const hasAudio = key && cache.current.has(ck);
+  const showPaywall = !!me && !subscribed && freeLeft <= 0;
 
   function play(url) {
     const a = audio.current; if (!a) return;
     a.src = url; a.currentTime = 0;
     a.play().then(() => setErr('')).catch(() => setErr('Tap Replay to play.'));
   }
-  function login(next) { window.location.href = `/login?next=${encodeURIComponent(next)}`; }
+  function login(next) {
+    try { sessionStorage.setItem('vm_pending', JSON.stringify({ text, ctx, vc })); } catch {}
+    window.location.href = `/login?next=${encodeURIComponent(next)}`;
+  }
 
   async function hear() {
     setErr(''); setNote('');
     if (!key) { setErr(MSG.empty); return; }
+    if (!me) { login(PAGE_PATH); return; }            // free sentences belong to an account: sign in or sign up first
     const a = audio.current;
     if (a) { a.src = SILENT; a.play().catch(() => {}); }          // unlocks audio on mobile Safari so the voice can start by itself
-    if (cache.current.has(key)) { play(cache.current.get(key)); return; }   // Replay: no cost
+    if (cache.current.has(ck)) { play(cache.current.get(ck)); return; }   // Replay: no cost
     if (!subscribed && freeLeft <= 0) { paywallRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     setBusy(true);
     try {
       let d;
       if (subscribed) {
-        d = await api('generate', { auth: true, body: { sentence: key } });
+        d = await api('generate', { auth: true, body: { sentence: key, context: ctx, voice: vc } });
         setMe(m => (m ? { ...m, usedToday: d.usedToday } : m));
       } else {
-        d = await api('free', { body: { sentence: key, anon: anonId() } });
-        setFreeLeft(d.left);
-        try { localStorage.setItem('vm_free_used', String(FREE_TOTAL - d.left)); } catch {}
+        d = await api('free', { auth: true, body: { sentence: key, context: ctx, voice: vc } });
+        setMe(m => (m ? { ...m, freeLeft: d.left } : m));
       }
       const url = toUrl(d.audio);
-      cache.current.set(key, url); bump(n => n + 1);
+      cache.current.set(ck, url); metas.current.set(ck, d.context || ''); bump(n => n + 1);
       play(url);
     } catch (e) {
-      if (e.code === 'free_used') { setFreeLeft(0); try { localStorage.setItem('vm_free_used', String(FREE_TOTAL)); } catch {} }
+      if (e.code === 'free_used') setMe(m => (m ? { ...m, freeLeft: 0 } : m));
       else if (e.code === 'daily_limit') setErr(`You have used today’s ${me?.dailyLimit || 1000} characters. Your allowance resets at ${me?.resetsAt ? new Date(me.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'midnight UTC'}. Replays are always free.`);
       else if (e.code === 'no_subscription') { await loadMe(); setErr(MSG.no_subscription); }
-      else if (e.status === 401) setErr('Please sign in again.');
+      else if (e.status === 401) { setMe(null); setErr('Please sign in again, then press Hear It.'); }
       else setErr(MSG[e.code] || 'Something went wrong. Please try again.');
     }
     setBusy(false);
@@ -206,6 +222,25 @@ export default function HowToSay() {
           <button type="button" className={s.hear} onClick={hear} disabled={busy || working}>
             {!busy && <span aria-hidden="true">▶</span>} {label}
           </button>
+          {hasAudio && metas.current.get(ck) ? <p className={s.meta}>Delivery style: {metas.current.get(ck)}</p> : null}
+          <button type="button" className={s.custBtn} aria-expanded={custom} onClick={() => setCustom(c => !c)}>
+            {custom ? 'Hide options' : 'Customize'}
+          </button>
+          {custom && (
+            <div className={s.opts}>
+              <label className={s.optLabel} htmlFor="vm-ctx">Where will you say it?</label>
+              <select id="vm-ctx" className={s.sel} value={ctx} onChange={e => setCtx(e.target.value)}>
+                {CONTEXT_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+              <span className={s.optLabel}>Voice</span>
+              <div className={s.seg} role="radiogroup" aria-label="Voice">
+                {VOICE_OPTS.map(([k, l]) => (
+                  <button key={k} type="button" role="radio" aria-checked={vc === k} className={`${s.segBtn} ${vc === k ? s.segOn : ''}`} onClick={() => setVc(k)}>{l}</button>
+                ))}
+              </div>
+              <p className={s.optNote}>Leave both on Auto and we choose for you. A new choice creates new audio; Replay is always free.</p>
+            </div>
+          )}
           <p className={s.count}>{text.length} / {MAX}</p>
           {err && <p className={s.err} role="alert">{err}</p>}
           {note && <p className={s.ok} role="status">{note}</p>}
@@ -213,8 +248,9 @@ export default function HowToSay() {
 
         {!subscribed && (
           <p className={s.free}>
-            {freeLeft === FREE_TOTAL && 'Try 2 sentences free. No registration required.'}
-            {freeLeft === 1 && 'You have 1 free sentence remaining.'}
+            {!me && 'Create a free account to hear 2 sentences free.'}
+            {me && freeLeft === FREE_TOTAL && 'You have 2 free sentences.'}
+            {me && freeLeft === 1 && 'You have 1 free sentence remaining.'}
           </p>
         )}
         {subscribed && <p className={s.free}><b>{left}</b> of {me.dailyLimit} characters left today · replays are always free</p>}

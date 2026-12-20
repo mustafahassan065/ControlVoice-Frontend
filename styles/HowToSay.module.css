@@ -37,6 +37,17 @@
 .rina span { color: var(--mut); font-size: 17px; }
 .rina b { color: var(--green2); font-size: 19px; }
 
+/* customize */
+.meta { margin: 10px 0 0; text-align: center; color: var(--green); font-size: 16px; font-style: italic; }
+.custBtn { display: block; margin: 8px auto 0; padding: 6px 10px; background: none; border: 0; cursor: pointer; color: var(--green); font: 400 16px 'Source Serif 4', Georgia, serif; text-decoration: underline; }
+.opts { display: grid; gap: 8px; margin: 8px auto 0; padding: 14px 14px 10px; max-width: 460px; border: 1px solid #e8dcc0; border-radius: 12px; background: var(--cream); }
+.optLabel { font-size: 15px; color: var(--mut); }
+.sel { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #d9cba6; border-radius: 10px; background: #fff; color: var(--ink); font: 400 17px 'Source Serif 4', Georgia, serif; }
+.seg { display: flex; gap: 8px; }
+.segBtn { flex: 1; min-height: 44px; border: 1px solid #d9cba6; border-radius: 10px; background: #fff; color: var(--ink); cursor: pointer; font: 400 17px 'Source Serif 4', Georgia, serif; }
+.segOn { border: 2px solid var(--gold); background: #fffaf0; font-weight: 600; }
+.optNote { margin: 2px 0 0; font-size: 14px; color: var(--mut); }
+
 /* plans */
 .paywall { background: var(--cream); padding: 34px 0 44px; animation: rise .6s ease both; }
 .pwIn { width: min(620px, 92%); margin: 0 auto; text-align: center; }
