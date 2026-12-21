@@ -143,10 +143,11 @@ export default function HowToSay() {
 
   // Real speech started (not the silent unlock clip): stop the waiting state and record the time to the first spoken word.
   function onPlaying(e) {
+    const src = String(e.currentTarget.currentSrc || e.currentTarget.src || '');
+    if (src.startsWith('data:')) return;               // the silent unlock clip is not the voice: keep "Preparing your voice…" showing
     setPlaying(true); setBusy(false);
     if (stm.current) { stm.current.started = true; clearTimeout(fbTimer.current); }
-    const src = String(e.currentTarget.currentSrc || '');
-    if (!t0.current || src.startsWith('data:')) return;
+    if (!t0.current) return;
     const ms = Math.round(performance.now() - t0.current);
     t0.current = 0;
     try { console.debug('[SAIT] time to first spoken word:', ms, 'ms', srv.current ? `(server analysis ${srv.current.analysisMs} ms)` : '(replay)'); } catch {}
