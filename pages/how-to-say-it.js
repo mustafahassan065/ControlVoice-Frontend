@@ -122,7 +122,7 @@ export default function HowToSay() {
         if (pend.text) setText(String(pend.text).slice(0, MAX));
         if (pend.ctx) setCtx(pend.ctx);
         if (pend.vc) setVc(pend.vc);
-        if (pend.ctx !== 'auto' || pend.vc !== 'auto') setCustom(true);
+        if (pend.ctx !== 'auto') setCustom(true);
       }
     } catch {}
     const q = new URLSearchParams(window.location.search);
@@ -170,6 +170,7 @@ export default function HowToSay() {
     setErr(''); setNote('');
     t0.current = performance.now(); srv.current = null;
     if (!key) { setErr(MSG.empty); return; }
+    if (vc !== 'female' && vc !== 'male') { setErr('Please choose a voice first: Female or Male.'); return; }   // the user chooses the gender once; it is remembered
     if (!me) { login(PAGE_PATH); return; }            // free sentences belong to an account: sign in or sign up first
     const a = audio.current;
     if (a) { a.src = SILENT; a.play().catch(() => {}); }          // unlocks audio on mobile Safari so the voice can start by itself
@@ -244,6 +245,11 @@ export default function HowToSay() {
           <label className={s.sr} htmlFor="vm-text">Your sentence</label>
           <textarea id="vm-text" className={s.input} rows={2} maxLength={MAX} value={text} placeholder="Enter your sentence here..."
             onChange={e => { setText(e.target.value); setErr(''); }} />
+          <div className={s.seg} role="radiogroup" aria-label="Voice">
+            {VOICE_OPTS.filter(([k]) => k !== 'auto').map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={vc === k} className={`${s.segBtn} ${vc === k ? s.segOn : ''}`} onClick={() => { setVc(k); setErr(''); }}>{l}</button>
+            ))}
+          </div>
           <div className={`${s.wave} ${playing || busy ? s.waveOn : ''}`} aria-hidden="true">
             {BARS.map((h, i) => <i key={i} style={{ height: h, '--i': i % 12 }} />)}
           </div>
@@ -252,7 +258,7 @@ export default function HowToSay() {
           </button>
           {hasAudio && metas.current.get(ck) ? <p className={s.meta}>Delivery style: {metas.current.get(ck)}</p> : null}
           <button type="button" className={s.custBtn} aria-expanded={custom} onClick={() => setCustom(c => !c)}>
-            {custom ? 'Hide options' : vc === 'auto' ? 'Customize' : `Customize · ${vc} voice`}
+            {custom ? 'Hide options' : 'Customize'}
           </button>
           {custom && (
             <div className={s.opts}>
@@ -260,13 +266,7 @@ export default function HowToSay() {
               <select id="vm-ctx" className={s.sel} value={ctx} onChange={e => setCtx(e.target.value)}>
                 {CONTEXT_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
-              <span className={s.optLabel}>Voice</span>
-              <div className={s.seg} role="radiogroup" aria-label="Voice">
-                {VOICE_OPTS.map(([k, l]) => (
-                  <button key={k} type="button" role="radio" aria-checked={vc === k} className={`${s.segBtn} ${vc === k ? s.segOn : ''}`} onClick={() => setVc(k)}>{l}</button>
-                ))}
-              </div>
-              <p className={s.optNote}>Leave both on Auto and we choose for you. A new choice creates new audio; Replay is always free.</p>
+              <p className={s.optNote}>Leave it on Auto and we choose for you. A new choice creates new audio; Replay is always free.</p>
             </div>
           )}
           <p className={s.count}>{text.length} / {MAX}</p>
@@ -283,7 +283,10 @@ export default function HowToSay() {
         )}
         {subscribed && <p className={s.free}><b>{left}</b> of {me.dailyLimit} characters left today · replays are always free</p>}
 
-        
+        <a className={s.rina} href={RINA_URL}>
+          <span>Want to practise speaking with an AI coach?</span>
+          <b>Meet Rina — Your Personal AI Voice Coach →</b>
+        </a>
       </main>
 
       {showPaywall && (
