@@ -276,11 +276,7 @@ export default function HowToSay() {
       srv.current = d.timing || null;
       lastCtx.current = ctxUse;
       setHeard({ key: d.contextKey, label: d.context, tone: d.emotion });      // shown while the voice is being prepared
-      clearInterval(stepTimer.current);
-      if (Array.isArray(d.findings) && d.findings.length) {
-        setFound({ items: d.findings, shown: 0 });
-        foundTimer.current = setInterval(() => setFound(f => { if (!f) return f; if (f.shown >= f.items.length) { clearInterval(foundTimer.current); return f; } return { ...f, shown: f.shown + 1 }; }), 130);
-      }
+      // the thinking messages keep going until the voice starts; the list of findings is not shown any more
       if (d.stream) { streaming = true; startStream(d.stream, cKey, mode, body); }
       else { const url = toUrl(d.audio); cache.current.set(cKey, url); bump(n => n + 1); play(url); }
     } catch (e) {
