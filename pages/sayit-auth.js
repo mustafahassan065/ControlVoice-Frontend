@@ -79,7 +79,7 @@ export default function SayItAuth() {
 
       <header className={s.header}>
         <a href={HOME} aria-label="Say It AI" className={s.logo}>
-          <img className={s.seals} src="/say-it-ai-seals.png" alt="" width="130" height="82" />
+          <img className={s.seals} src="images/say-it-ai-seals.png" alt="" width="130" height="82" />
           <span className={s.logoDiv} aria-hidden="true" />
           <span className={s.logoText}><b>Say It AI</b><em>Every voice matters.</em></span>
         </a>
