@@ -36,6 +36,9 @@ const VOICE_OPTS = [['female', 'Female'], ['male', 'Male']];
 const CTX_OPTS = [['business', 'Business meeting'], ['presentation', 'Presentation'], ['interview', 'Job interview'], ['romantic', 'Romantic date'],
   ['negotiation', 'Negotiation'], ['friendly', 'Friendly conversation'], ['ielts', 'IELTS speaking'], ['public', 'Public speaking']];
 const ctxLabel = k => (CTX_OPTS.find(([x]) => x === k) || [k, k])[1];
+const STEPS = ['Analyzing your sentence…', 'Understanding your communicative intention…', 'Identifying emotional context…', 'Applying Sevil Velsha’s Voice Control methodology…',
+  'Selecting logical stress and strategic pauses…', 'Designing your intonation pattern…', 'Generating your vocal delivery…'];
+const DEFAULT_VOICE = 'female';     // the warm, soft, mature coach voice; nobody has to choose before hearing a sentence
 const cap = x => (x ? x.charAt(0).toUpperCase() + x.slice(1) : '');
 const BARS = [3, 3, 4, 6, 9, 13, 18, 24, 31, 38, 30, 22, 16, 12, 9, 14, 19, 12, 8, 6, 9, 16, 26, 36, 44, 52, 44, 34, 24, 16, 12, 18, 28, 40, 48, 40, 28, 18, 12, 9, 13, 17, 12, 8, 6, 10, 20, 32, 44, 52, 44, 32, 20, 12, 9, 7, 5, 4, 3, 3];
 
@@ -103,7 +106,12 @@ export default function HowToSay() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState('');
-  const [vc, setVc] = useState('');            // '' = not chosen yet (the visitor chooses Female or Male once; it is remembered)
+  const [vc, setVc] = useState(DEFAULT_VOICE);   // default voice; "Try another voice" (after the first result) lets the visitor switch, and the choice is remembered
+  const [showVoices, setShowVoices] = useState(false);
+  const [step, setStep] = useState(0);             // thinking messages while the sentence is analysed
+  const [found, setFound] = useState(null);        // findings of the real analysis: { items, shown }
+  const stepTimer = useRef(null);
+  const foundTimer = useRef(null);
   const [acct, setAcct] = useState(false);     // My Account panel
   const [gate, setGate] = useState(false);     // guest used the first free sentence: sign up for the next one
   const [short, setShort] = useState(null);    // { left, need } when a subscriber's sentence is longer than the characters left
@@ -144,14 +152,14 @@ export default function HowToSay() {
         if (pend.vc === 'female' || pend.vc === 'male') setVc(pend.vc);
       }
     } catch {}
-    try { setDemoUsed(localStorage.getItem('vm_demo') === '1'); } catch {}
+    try { setDemoUsed(localStorage.getItem('vm_demo') === '1'); const sv = localStorage.getItem('vm_voice'); if (sv === 'female' || sv === 'male') setVc(sv); } catch {}
     const q = new URLSearchParams(window.location.search);
     if (q.get('plan') === 'weekly' || q.get('plan') === 'monthly') setPlan(q.get('plan'));
     const sid = q.get('session_id');
     const isTopup = q.get('topup') === '1';
     (async () => {
       let m = await loadMe();
-      if (m && !restored.current && (m.voicePref === 'female' || m.voicePref === 'male')) setVc(m.voicePref);   // remembered voice
+      if (m && !restored.current && (m.voicePref === 'female' || m.voicePref === 'male')) { setVc(m.voicePref); try { localStorage.setItem('vm_voice', m.voicePref); } catch {} }   // remembered voice
       if (sid && tok()) {                       // customer just came back from Stripe
         setWorking(true);
         try {
@@ -165,16 +173,16 @@ export default function HowToSay() {
         try { window.history.replaceState({}, '', PAGE_PATH); } catch {}
       }
     })();
-    return () => { clearTimeout(fbTimer.current); cache.current.forEach(u => URL.revokeObjectURL(u)); };
+    return () => { clearTimeout(fbTimer.current); clearInterval(stepTimer.current); clearInterval(foundTimer.current); cache.current.forEach(u => URL.revokeObjectURL(u)); };
   }, [loadMe]);
 
   const key = norm(text);
   const ck = `${key}|${vc}|${forced}`;        // a different voice or context = different audio
-  const hasAudio = key && cache.current.has(ck);
+  const hasAudio = !!key && cache.current.has(ck);
 
   // While the visitor is still typing: quietly analyse the sentence once they pause, so "Say It" has less to wait for. Costs nothing for the user.
   useEffect(() => {
-    if (!vc || !key || key.split(' ').length < 3 || forced !== 'auto') return undefined;
+    if (!key || key.split(' ').length < 3 || forced !== 'auto') return undefined;
     const sig = `${key}|${vc}`;
     if (prepKey.current === sig) return undefined;
     const id = setTimeout(() => { prepKey.current = sig; api('prepare', { body: { sentence: key, voice: vc, context: 'auto' } }).catch(() => {}); }, 1200);
@@ -238,33 +246,45 @@ export default function HowToSay() {
 
   async function sayIt(opts = {}) {
     const ctxUse = opts.ctx || forced;            // a correction chosen by the user, or the AI's own choice
+    const vUse = opts.voice || vc;                // a voice switch for the same sentence (the same plan, another voice)
     const fromCtx = opts.ctx ? lastCtx.current : '';
     setErr(''); setNote(''); setAcct(false); setShort(null); setGate(false); setPick(false);
     t0.current = performance.now(); srv.current = null;
     if (!key) { setErr(MSG.empty); return; }
-    if (vc !== 'female' && vc !== 'male') { setErr('Please choose a voice first: Female or Male.'); return; }   // chosen once, then remembered
-    const cKey = `${key}|${vc}|${ctxUse}`;
+    const cKey = `${key}|${vUse}|${ctxUse}`;
     const a = audio.current;
     if (a) { a.src = SILENT; a.play().catch(() => {}); }          // unlocks audio on mobile Safari so the voice can start by itself
     if (cache.current.has(cKey)) { play(cache.current.get(cKey)); return; }   // Replay: no cost
     const guest = !me;
-    if (guest && demoUsed) { setGate(true); return; }              // the first free sentence is used: sign up for the next one
-    if (!guest && !subscribed && freeLeft <= 0 && !fromCtx) { pricingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    let sameDemo = false;
+    try { sameDemo = localStorage.getItem('vm_demo_key') === `${key}|${ctxUse}`; } catch {}
+    const free2 = !!(opts.voice || fromCtx);                       // another voice or a corrected context for the sentence just heard is not a new sentence: the server decides
+    if (guest && demoUsed && !free2 && !sameDemo) { setGate(true); return; }   // the first free sentence is used: sign up for the next one
+    if (!guest && !subscribed && freeLeft <= 0 && !free2) { pricingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     setBusy(true);
+    setFound(null); setStep(0);                                    // "visible intelligence": real steps first, then the real findings
+    clearInterval(stepTimer.current); clearInterval(foundTimer.current);
+    stepTimer.current = setInterval(() => setStep(n => Math.min(n + 1, STEPS.length - 1)), 650);
     let streaming = false;
     try {
       const mode = guest ? 'demo' : subscribed ? 'generate' : 'free';
-      const body = { sentence: key, context: ctxUse, voice: vc, ...(fromCtx ? { fromCtx } : {}), ...(guest || mode === 'free' ? { anon: anonId() } : {}) };
+      const body = { sentence: key, context: ctxUse, voice: vUse, ...(fromCtx ? { fromCtx } : {}), ...(guest || mode === 'free' ? { anon: anonId() } : {}) };
       const d = await api(mode, { auth: !guest, body: { ...body, stream: true } });
-      if (guest) { try { localStorage.setItem('vm_demo', '1'); } catch {} setDemoUsed(true); }
+      if (guest) { try { localStorage.setItem('vm_demo', '1'); if (!demoUsed) localStorage.setItem('vm_demo_key', `${key}|${ctxUse}`); } catch {} setDemoUsed(true); }
       else if (subscribed) setMe(m => (m ? { ...m, usedToday: d.usedToday, topupLeft: d.topupLeft ?? m.topupLeft } : m));
       else setMe(m => (m ? { ...m, freeLeft: d.left } : m));
       srv.current = d.timing || null;
       lastCtx.current = ctxUse;
       setHeard({ key: d.contextKey, label: d.context, tone: d.emotion });      // shown while the voice is being prepared
+      clearInterval(stepTimer.current);
+      if (Array.isArray(d.findings) && d.findings.length) {
+        setFound({ items: d.findings, shown: 0 });
+        foundTimer.current = setInterval(() => setFound(f => { if (!f) return f; if (f.shown >= f.items.length) { clearInterval(foundTimer.current); return f; } return { ...f, shown: f.shown + 1 }; }), 130);
+      }
       if (d.stream) { streaming = true; startStream(d.stream, cKey, mode, body); }
       else { const url = toUrl(d.audio); cache.current.set(cKey, url); bump(n => n + 1); play(url); }
     } catch (e) {
+      clearInterval(stepTimer.current); setFound(null);
       if (e.code === 'login_required') { try { localStorage.setItem('vm_demo', '1'); } catch {} setDemoUsed(true); setGate(true); }
       else if (e.code === 'free_used') setMe(m => (m ? { ...m, freeLeft: 0 } : m));
       else if (e.code === 'daily_limit') {
@@ -276,6 +296,12 @@ export default function HowToSay() {
       else setErr(MSG[e.code] || 'Something went wrong. Please try again.');
     }
     if (!streaming) setBusy(false);       // while streaming, "Preparing your voice…" stays until the first word is heard
+  }
+  function pickVoice(k) {
+    if (busy || k === vc) return;
+    setVc(k);
+    try { localStorage.setItem('vm_voice', k); } catch {}
+    if (key) sayIt({ voice: k });                                    // the same sentence, no retyping; the plan is the same, only the voice changes
   }
   function correct(k) { setForced(k); sayIt({ ctx: k }); }
 
@@ -310,8 +336,7 @@ export default function HowToSay() {
   function editSentence() { setShort(null); try { taRef.current?.focus(); } catch {} }
 
   const left = me ? Math.max(0, me.dailyLimit - me.usedToday) : 0;
-  const label = busy ? 'Preparing your voice…' : hasAudio ? 'Replay' : 'Say It';
-  const showHeard = !!heard && !!heard.label && (busy || playing || hasAudio);
+  const label = busy ? 'Preparing your voice…' : 'Say It';
 
   return (
     <div className={s.page}>
@@ -337,22 +362,49 @@ export default function HowToSay() {
           <div className={s.field}>
             <label className={s.sr} htmlFor="vm-text">Your sentence</label>
             <textarea id="vm-text" ref={taRef} className={s.input} rows={3} maxLength={MAX} value={text} placeholder="Type or paste your sentence…"
-              onChange={e => { setText(e.target.value); setErr(''); setShort(null); setGate(false); setForced('auto'); setHeard(null); setPick(false); }} />
-            <div className={s.seg} role="radiogroup" aria-label="Voice">
-              {VOICE_OPTS.map(([k, l]) => (
-                <button key={k} type="button" role="radio" aria-checked={vc === k} className={`${s.segBtn} ${vc === k ? s.segOn : ''}`} onClick={() => { setVc(k); setErr(''); setForced('auto'); setHeard(null); }}>{l}</button>
-              ))}
-            </div>
+              onChange={e => { setText(e.target.value); setErr(''); setShort(null); setGate(false); setForced('auto'); setHeard(null); setPick(false); setFound(null); setShowVoices(false); }} />
             <span className={s.count}>{text.length} / {MAX} characters</span>
           </div>
           <div className={`${s.wave} ${playing || busy ? s.waveOn : ''}`} aria-hidden="true">
             {BARS.map((h, i) => <i key={i} style={{ height: h, '--i': i % 12 }} />)}
           </div>
-          {showHeard && (
-            <div className={s.heard} aria-live="polite">
-              <span className={s.heardTag}>{heard.label}{heard.tone ? ` / ${cap(heard.tone)}` : ''}</span>
-              {!busy && <button type="button" className={s.link} onClick={() => setPick(o => !o)} aria-expanded={pick}>Not right? Change</button>}
-              {pick && (
+          <button type="button" className={s.hear} onClick={() => sayIt()} disabled={busy || working}>
+            {!busy && <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor" /></svg>} {label}
+          </button>
+          {(busy || found) && (
+            <div className={s.think} aria-live="polite">
+              {!found && (
+                <div className={s.steps}>
+                  {step > 0 && <p key={`p${step - 1}`} className={s.stepOld}>✓ {STEPS[step - 1]}</p>}
+                  <p key={`c${step}`} className={s.stepNow}><i className={s.dot} aria-hidden="true" />{STEPS[step]}</p>
+                </div>
+              )}
+              {found && (
+                <ul className={s.finds}>
+                  {found.items.slice(0, found.shown).map(f => (
+                    <li key={f.k} className={s.find}><span className={s.tick} aria-hidden="true">✓</span><b>{f.label}</b> <span>{f.value}</span></li>
+                  ))}
+                  {busy && found.shown >= found.items.length && <li className={s.stepNow}><i className={s.dot} aria-hidden="true" />{STEPS[STEPS.length - 1]}</li>}
+                </ul>
+              )}
+            </div>
+          )}
+          {!busy && hasAudio && (
+            <div className={s.after}>
+              <button type="button" className={s.link2} onClick={() => sayIt()}>Listen again</button>
+              <span className={s.navSep} aria-hidden="true" />
+              <button type="button" className={s.link2} aria-expanded={showVoices} onClick={() => setShowVoices(o => !o)}>Try another voice</button>
+              {heard && <><span className={s.navSep} aria-hidden="true" /><button type="button" className={s.link2} aria-expanded={pick} onClick={() => setPick(o => !o)}>Not right? Change context</button></>}
+              {showVoices && (
+                <div className={s.segRow}>
+                  <div className={s.seg} role="radiogroup" aria-label="Voice">
+                    {VOICE_OPTS.map(([k, l]) => (
+                      <button key={k} type="button" role="radio" aria-checked={vc === k} className={`${s.segBtn} ${vc === k ? s.segOn : ''}`} onClick={() => pickVoice(k)}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {pick && heard && (
                 <div className={s.ctxList} role="group" aria-label="Choose the situation">
                   {CTX_OPTS.map(([k, l]) => (
                     <button key={k} type="button" className={`${s.ctxBtn} ${(forced === k || (forced === 'auto' && heard.key === k)) ? s.ctxOn : ''}`} onClick={() => correct(k)}>{l}</button>
@@ -361,9 +413,6 @@ export default function HowToSay() {
               )}
             </div>
           )}
-          <button type="button" className={s.hear} onClick={() => sayIt()} disabled={busy || working}>
-            {!busy && <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor" /></svg>} {label}
-          </button>
           {err && <p className={s.err} role="alert">{err}</p>}
           {note && <p className={s.ok} role="status">{note}</p>}
         </section>
