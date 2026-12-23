@@ -1,0 +1,43 @@
+/* styles/SayItAuth.module.css: Say It AI sign in / sign up (cream, deep green, gold) */
+.page { --green: #0d4f2e; --green2: #08391f; --ink: #123524; --gold: #c39a46; --cream: #faf6ee; --mut: #5d6b62; --line: #d9c58f;
+  min-height: 100vh; background: #fff; color: var(--ink); font: 400 18px/1.5 'Source Serif 4', Georgia, 'Times New Roman', serif; }
+.page *, .page *::before, .page *::after { box-sizing: border-box; }
+.page a { color: inherit; text-decoration: none; }
+.header { display: flex; justify-content: center; padding: 26px 4% 6px; }
+.logo { display: inline-flex; align-items: center; gap: clamp(12px, 2.4vw, 22px); color: var(--green2); }
+.seals { display: block; width: clamp(64px, 13vw, 110px); height: auto; }
+.logoDiv { flex: none; align-self: stretch; width: 1px; min-height: 44px; background: var(--gold); }
+.logoText { display: grid; gap: 2px; text-align: left; line-height: 1.05; }
+.logoText b { font-weight: 700; font-size: clamp(30px, 6vw, 46px); letter-spacing: -.01em; }
+.logoText em { font-style: italic; font-size: clamp(15px, 2.8vw, 22px); color: var(--gold); }
+
+.main { width: min(460px, 92%); margin: 0 auto; padding: 22px 0 48px; text-align: center; }
+.card { padding: 30px 26px 24px; border: 1px solid var(--gold); border-radius: 20px; background: #fff; box-shadow: 0 16px 40px rgba(18, 53, 36, .10); }
+.h1 { margin: 0 0 6px; font-weight: 700; font-size: clamp(27px, 6vw, 34px); line-height: 1.15; color: var(--green2); }
+.sub { margin: 0 0 20px; font-size: 17px; color: var(--mut); }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 18px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--cream); }
+.tab { min-height: 42px; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: var(--green2); font: 600 17px 'Source Serif 4', Georgia, serif; }
+.tabOn { background: linear-gradient(180deg, #0f6b3b, var(--green2)); color: #fff; }
+
+.error { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #fbeeea; border: 1px solid #e3b5ab; color: #8a2d22; font-size: 16px; text-align: left; }
+.google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; color: var(--green2); font: 600 17px 'Source Serif 4', Georgia, serif; }
+.google:hover:not(:disabled) { border-color: var(--gold); background: var(--cream); }
+.google:disabled { opacity: .7; cursor: wait; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--mut); font-size: 15px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+.form { display: grid; gap: 14px; text-align: left; }
+.field { display: grid; gap: 5px; }
+.field > span:first-child { font-size: 15px; font-weight: 600; color: var(--green2); }
+.field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 400 17px 'Source Serif 4', Georgia, serif; }
+.field input:focus { outline: 2px solid rgba(195, 154, 70, .45); border-color: var(--gold); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 70px; }
+.eye { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: var(--green); font: 600 15px 'Source Serif 4', Georgia, serif; }
+.go { min-height: 52px; margin-top: 4px; border: 0; border-radius: 999px; cursor: pointer; background: linear-gradient(180deg, #0f6b3b, var(--green2)); color: #fff; font: 700 20px 'Source Serif 4', Georgia, serif; box-shadow: 0 8px 20px rgba(8, 57, 31, .24); }
+.go:disabled { opacity: .75; cursor: wait; }
+.switch { margin: 18px 0 0; font-size: 16px; color: var(--mut); }
+.switch button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--green); text-decoration: underline; font: 600 16px 'Source Serif 4', Georgia, serif; }
+.back { display: inline-block; margin-top: 18px; font-size: 16px; color: var(--green); }
+.back:hover { text-decoration: underline; }
