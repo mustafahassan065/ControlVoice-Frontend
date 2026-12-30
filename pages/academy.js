@@ -214,19 +214,53 @@ function Footer() {
 }
 
 /* ═══════════ LANDING ═══════════ */
+/* Golden sound-wave behind the portrait. */
+const WAVE = Array.from({ length: 74 }, (_, k) => {
+  const x = k / 73, env = Math.exp(-Math.pow((x - 0.5) / 0.22, 2));
+  const ripple = 0.55 + 0.45 * Math.abs(Math.sin(k * 1.7) * Math.cos(k * 0.45));
+  return Math.max(3, Math.round(6 + 120 * env * ripple + 9 * Math.abs(Math.sin(k * 0.9))));
+});
+function Wave() {
+  return (
+    <svg className={s.heroWave} viewBox="0 0 740 160" preserveAspectRatio="none" aria-hidden="true">
+      {WAVE.map((h, k) => <rect key={k} x={k * 10 + 2} y={80 - h / 2} width="3" height={h} rx="1.5" fill="url(#wg)" opacity={0.35 + 0.65 * (h / 130)} />)}
+      <defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f3d98d" /><stop offset="1" stopColor="#b8892e" /></linearGradient></defs>
+    </svg>
+  );
+}
+
+/* Portrait. Put the real photo (transparent PNG, or on black) at public/academy/sevil-velsha.png. */
+function HeroPhoto() {
+  const [ok, setOk] = useState(true);
+  if (!ok) return <div className={s.heroPh}><span>Photo of Sevil Velsha<br />public/academy/sevil-velsha.png</span></div>;
+  return <img className={s.heroImg} src="/academy/sevil-velsha.png" alt="Sevil Velsha, Founder and Intonation Researcher" onError={() => setOk(false)} />;
+}
+
 function Landing({ onStart }) {
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   return (<>
     <section className={s.hero}>
       <div className={s.heroGlow} />
-      <div className={s.heroIn}>
-        <p className={s.eyebrow}>VOICE CONTROL AI ACADEMY</p>
-        <h1 className={s.h1}>Voice Control AI Academy<em>Master the Way You Speak</em></h1>
-        <p className={s.sub}>A structured voice training program based on eight years of intonation and phonetics research by Sevil Velsha, combining scientific knowledge, practical exercises and personalised AI coaching.</p>
-        <div className={s.heroBtns}>
-          <button className={s.cta} onClick={onStart}>Start Learning</button>
-          <button className={s.ghost} onClick={() => scrollTo('curriculum')}>Explore the Curriculum</button>
+      <div className={s.heroGrid}>
+        <div className={s.heroText}>
+          <p className={s.heroEyebrow}>VOICE CONTROL AI ACADEMY</p>
+          <h1 className={s.heroH1}>Master the Way<em>You Speak</em></h1>
+          <p className={s.heroLead}>Built on 8 years of research in English intonation</p>
+          <p className={s.heroSub}>Learn to control pitch, rhythm and pauses with guided exercises and personalised AI coaching.</p>
+          <div className={s.heroBtns}>
+            <button className={s.heroCta} onClick={onStart}>Start Learning</button>
+            <button className={s.heroGhost} onClick={() => scrollTo('curriculum')}>Explore the Curriculum</button>
+          </div>
         </div>
+        <figure className={s.heroFig}>
+          <Wave />
+          <HeroPhoto />
+          <figcaption className={s.heroCap}>
+            <b>Sevil Velsha</b>
+            <em>Founder &amp; Intonation Researcher</em>
+            <span>Author of Voice Control</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
