@@ -233,7 +233,7 @@ function Wave() {
 function HeroPhoto() {
   const [ok, setOk] = useState(true);
   if (!ok) return <div className={s.heroPh}><span>Photo of Sevil Velsha<br />public/academy/sevil-velsha.png</span></div>;
-  return <img className={s.heroImg} src="/academy/sevil-velsha.png" alt="Sevil Velsha, Founder and Intonation Researcher" onError={() => setOk(false)} />;
+  return <img className={s.heroImg} src="/sevil-velsha.png" alt="Sevil Velsha, Founder and Intonation Researcher" onError={() => setOk(false)} />;
 }
 
 function Landing({ onStart }) {
