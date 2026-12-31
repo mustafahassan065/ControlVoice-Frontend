@@ -4,6 +4,13 @@ import { useRouter } from 'next/router';
 import s from '../styles/Academy.module.css';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
+/* Static files live directly in the public/ folder (no sub-folders).
+   Change a name here if your file is called something else. */
+const ASSET = {
+  audio: (lessonId, key) => `/lesson-${lessonId}-${key}.mp3`,   // e.g. public/lesson-4-guided.mp3
+  cover: '/voice-control-cover.jpg',                              // public/voice-control-cover.jpg
+  hero: '/sevil-velsha.png',                                      // public/sevil-velsha.png
+};
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
 async function api(path, { method = 'GET', body, keepalive, blob } = {}) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
@@ -178,7 +185,7 @@ function useDemoAudio(lessonId, onFirst, onBoth) {
     a.pause();
     a.onended = () => setPlaying(p => (p === key ? null : p));
     a.onerror = () => { setPlaying(null); setMissing(m => ({ ...m, [key]: true })); };
-    a.src = `/audio/academy/lesson-${lessonId}-${key}.mp3`;
+    a.src = ASSET.audio(lessonId, key);
     a.currentTime = 0;
     setMissing(m => ({ ...m, [key]: false }));
     setPlaying(key);
@@ -263,11 +270,11 @@ function Wave() {
   );
 }
 
-/* Portrait. Put the real photo (transparent PNG, or on black) at public/academy/sevil-velsha.png. */
+/* Portrait. Put the real photo (transparent PNG, or on black) at public/sevil-velsha.png. */
 function HeroPhoto() {
   const [ok, setOk] = useState(true);
-  if (!ok) return <div className={s.heroPh}><span>Photo of Sevil Velsha<br />public/academy/sevil-velsha.png</span></div>;
-  return <img className={s.heroImg} src="/academy/sevil-velsha.png" alt="Sevil Velsha, Founder and Intonation Researcher" onError={() => setOk(false)} />;
+  if (!ok) return <div className={s.heroPh}><span>Photo of Sevil Velsha<br />public/sevil-velsha.png</span></div>;
+  return <img className={s.heroImg} src={ASSET.hero} alt="Sevil Velsha, Founder and Intonation Researcher" onError={() => setOk(false)} />;
 }
 
 function Landing({ onStart }) {
@@ -593,7 +600,7 @@ function Welcome({ me }) {
           </div>
         )}
       </div>
-      <img className={s.welcomeBook} src="/academy/voice-control-cover.jpg" alt="Voice Control by Sevil Velsha" />
+      <img className={s.welcomeBook} src={ASSET.cover} alt="Voice Control by Sevil Velsha" />
       {chat && <ChatWidget mode="founder" first={first} onClose={() => setChat(false)} />}
     </section>
   );
