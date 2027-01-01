@@ -380,3 +380,17 @@ a.supportBtn { text-decoration: none; }
 .revWrong { color: #f6b8b0; background: rgba(224, 110, 100, .14); border: 1px solid rgba(224, 110, 100, .55); }
 .revWhy { margin: 2px 0 6px; color: #e4dfd2; font-size: 15.5px; }
 @media (max-width: 720px) { .rinaHead { flex-direction: column; } .sessionBox > div { border-right: 0; border-bottom: 1px solid var(--line); } .sessionBox > div:last-child { border-bottom: 0; } }
+
+/* ── round 2: hero with the longer headline. Everything fits in one screen again ── */
+.heroText { padding: 4vh 0; }
+.heroEyebrow { margin: 0 0 2.2vh; }
+.heroH1 { margin: 0 0 2.6vh; font-size: clamp(34px, 4.3vw, 76px); line-height: 1.06; }
+.heroLead { margin: 0 0 1.4vh; font-size: clamp(17px, 1.55vw, 27px); }
+.heroText .heroSub { margin: 0 0 1.6vh; max-width: 34em; font-size: clamp(15px, 1.15vw, 20px); line-height: 1.45; }
+.heroText .heroBtns { margin-top: 3vh; }
+.heroText .heroCta { min-height: clamp(46px, 3.6vw, 62px); font-size: clamp(16px, 1.3vw, 22px); }
+.heroText .small { margin-top: 10px; }
+@media (max-width: 960px) {
+  .heroH1 { font-size: clamp(34px, 9vw, 52px); }
+  .heroText .heroSub { font-size: 16px; }
+}
