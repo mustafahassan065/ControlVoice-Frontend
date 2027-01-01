@@ -10,7 +10,7 @@ const ASSET = {
   audio: (lessonId, key) => `/lesson-${lessonId}${lessonId === 4 ? '-proposal' : ''}-${key}.mp3`,   // e.g. public/lesson-5-guided.mp3 (lesson 4 has a new sentence: public/lesson-4-proposal-guided.mp3)
   cover: '/voice-control-cover.jpg',                              // public/voice-control-cover.jpg
   hero: '/sevil-velsha.png',                                      // public/sevil-velsha.png
-  rina: '/Reha.jpeg',                                              // public/rina.jpg : the same still image as the Rina avatar (optional)
+  rina: '/rina.jpg',                                              // public/rina.jpg : the same still image as the Rina avatar (optional)
 };
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
 async function api(path, { method = 'GET', body, keepalive, blob } = {}) {
@@ -406,13 +406,13 @@ function HeroPhoto() {
 
 function Landing({ onFree, onUnlock, busy, err, paid }) {
   const items = [
-    ['01', '9 Professional Video Lessons', 'Master pitch, tempo, rhythm, pauses, emphasis and emotional expression through a structured, research-based training program.'],
+    ['01', '9 Interactive Voice Training Lessons', 'Master pitch, tempo, rhythm, pauses, emphasis and emotional expression through a structured, research-based training program.'],
     ['02', '18 Interactive AI Coaching Sessions', 'Practise what you learn with your AI voice coach. Receive personalized feedback and discover exactly what to improve.'],
     ['03', 'Voice Control Book — FREE', 'Receive your complimentary copy of Voice Control: Speak with Confidence, Influence, and Authority, featuring scientific diagrams and over 70 audio demonstrations.', '$39 value included'],
     ['04', 'Direct Access to the Author & Founder', 'Ask Sevil Velsha questions about your training directly through WhatsApp. Receive personal guidance from the researcher behind the methodology.'],
     ['05', 'Lifetime Access', 'Revisit all nine lessons and educational materials whenever you need to refresh your skills.'],
   ];
-  const checks = ['9 professional video lessons', '18 AI coaching sessions', 'Personalized voice feedback', 'Complimentary $39 book', 'Direct WhatsApp access to the author & founder', 'Lifetime access to learning materials'];
+  const checks = ['9 interactive voice training lessons', '18 AI coaching sessions', 'Personalized voice feedback', 'Complimentary $39 book', 'Direct WhatsApp access to the author & founder', 'Lifetime access to learning materials'];
   return (<>
     <section className={s.hero}>
       <div className={s.heroGlow} />
@@ -546,6 +546,25 @@ function Dashboard({ me, go, pay }) {
         {fb.next && <p className={s.small}><b>Next:</b> {fb.next}</p>}
       </section>
     )}
+
+    {me.progress?.length > 0 && (
+      <section className={s.wrap} id="progress">
+        <h2 className={s.h2}>My Progress</h2>
+        <div className={s.progList}>
+          {me.progress.map(a => (
+            <details key={a.id} className={s.progItem}>
+              <summary><b>Lesson {a.lesson}: {a.title}</b> <span>{new Date(a.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span></summary>
+              <div className={s.fbGrid}>
+                <div><h4>What you did well</h4><ul>{a.didWell.map(x => <li key={x}>{x}</li>)}</ul></div>
+                <div><h4>What needs improvement</h4><ul>{a.improve.map(x => <li key={x}>{x}</li>)}</ul></div>
+              </div>
+              {a.next && <p className={s.small}><b>Your recommended exercise:</b> {a.next}</p>}
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+    {me.notice && <section className={s.wrap}><p className={s.warn}>{me.notice}</p></section>}
 
     <section className={s.wrap}>
       <h2 className={s.h2}>Your lessons</h2>
@@ -809,18 +828,17 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
       if (ref.current.sid !== sid) return;
       try {
         const r = await api(`session/status?id=${sid}`);
-        if (r.summary) { setOut(r); setPhase('summary'); refresh(); return; }
+        if (r.summary) { setOut(r); refresh(); return; }       // the assessment is ready: it is also emailed and saved in My Progress
       } catch { /* keep polling */ }
     }
-    if (ref.current.sid === sid) setPhase('recover');
   }, [refresh]);
 
   const end = useCallback(() => {
     const sid = ref.current.sid;
     if (!sid || ref.current.ending) return;
-    ref.current.ending = true; setPhase('ending');            // the video disappears at once: no exit screen, no extra click
-    api('session/end', { method: 'POST', body: { sessionId: sid } }).catch(() => { /* the server also ends it */ });
-    poll(sid);
+    ref.current.ending = true; setPhase('done');              // the video disappears at once and the confirmation card takes its place: no exit screen, no waiting
+    api('session/end', { method: 'POST', body: { sessionId: sid } }).catch(() => { /* the server also ends it */ }).finally(() => refresh());
+    poll(sid);                                                 // quietly, in the background
   }, [poll]);
 
   async function cancel() {                                     // before Rina joined: nothing is used
@@ -852,7 +870,7 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
     const tick = async () => {
       if (dead) return;
       let ready = false;
-      if (sess.webhook) { try { const r = await api(`session/status?id=${sess.sessionId}`); ready = !!r.joined; if (r.summary) { setOut(r); setPhase('summary'); return; } } catch { /* retry */ } }
+      if (sess.webhook) { try { const r = await api(`session/status?id=${sess.sessionId}`); ready = !!r.joined; if (r.summary) { setOut(r); setPhase('done'); refresh(); return; } } catch { /* retry */ } }
       else ready = !!ref.current.framedAt && Date.now() - ref.current.framedAt > 4000;
       if (ready) { ref.current.endsAt = Date.now() + sess.maxSeconds * 1000; setLeft(sess.maxSeconds); setPhase('live'); return; }
       if (Date.now() - t0 > 40000) setSlow(true);
@@ -909,7 +927,7 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
         <div><span>Attempts available</span><b>{Math.max(0, attemptsLeft)} of {st.sessionsMax} remaining</b></div>
         <div><span>Time on the clock</span><b>{mmss(st.maxSeconds)}</b></div>
       </div>
-      <p className={s.small}>The clock starts only when Rina has joined, and an attempt is used only once your session has really begun. To receive feedback, speak for at least {minSec} seconds (about {minWords} words or more). Rina may listen to our live conversation to give you feedback, and a short summary of each practice is saved so she can remember your progress.</p>
+      <p className={s.small}>The clock starts only when Rina has joined, and an attempt is used only once your session has really begun. For a reliable assessment, say your sentence clearly (at least {minWords} words). Rina may listen to our live conversation to give you feedback, and a short summary of each practice is saved so she can remember your progress.</p>
       <button className={s.cta} disabled={attemptsLeft <= 0 || expired || open} onClick={start}>{open && phase === 'connecting' ? 'Connecting to Rina…' : label}</button>
       {warn && <p className={s.err}>{warn}</p>}
 
@@ -934,58 +952,36 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
                   )}
                 </div>
               </div>
-              <p className={s.small}>{phase === 'live' ? `Speak for at least ${minSec} seconds to receive feedback. Press End Session when you have finished.` : 'Your sentence is already on screen.'}</p>
+              <p className={s.small}>{phase === 'live' ? `Say your sentence clearly, then press End Session when you have finished.` : 'Your sentence is already on screen.'}</p>
             </div>
           )}
 
-          {phase === 'ending' && (
+          {phase === 'done' && (
             <div className={s.coachCard}>
               <p className={s.tick}>✓ Practice Session Complete</p>
-              <div className={s.goldLoader} aria-hidden="true"><i /><i /><i /></div>
-              <h3 className={s.h3}>Rina is preparing your personal feedback…</h3>
-              <p className={s.lead}>Your feedback will appear here automatically.</p>
-              <p className={s.small}>Please wait while your speaking performance is analysed.</p>
-            </div>
-          )}
-
-          {phase === 'recover' && (
-            <div className={s.coachCard}>
-              <h3 className={s.h3}>Your feedback is taking longer than usual</h3>
-              <p className={s.lead}>Your session is saved. You can check again, or practise once more.</p>
-              <div className={s.heroBtns}>
-                <button className={s.cta} onClick={() => { setPhase('ending'); poll(ref.current.sid); }}>Check again</button>
-                {attemptsLeft > 0 && <button className={s.ghost} onClick={closePanel}>Practise Again</button>}
-                <button className={s.ghost} onClick={closePanel}>Close</button>
-              </div>
-            </div>
-          )}
-
-          {phase === 'summary' && sum && (
-            <div className={s.coachCard}>
-              <button type="button" className={s.coachX} aria-label="Close" onClick={closePanel}>×</button>
-              <p className={s.tick}>✓ Practice Session Complete</p>
-              <h3 className={s.h3}>Your Personal Feedback</h3>
-              {sum.empty ? (
-                <><p className={s.lead}>{sum.note}</p>{sum.void && <p className={s.small}>Your attempt has been restored.</p>}</>
-              ) : (<>
-                {out.completedLesson
-                  ? <p className={s.done}>Lesson {out.completedLesson} completed. Your progress is saved.</p>
-                  : lesson.final && sum.passed === false && <p className={s.warn}>You have not passed the speaking assessment yet. Revisit the lessons if you like, then try again.</p>}
-                <div className={s.fbGrid3}>
-                  <div><h4>{lesson.final ? 'Your strength' : 'What you did well'}</h4><ul>{sum.didWell.map(x => <li key={x}>{x}</li>)}</ul></div>
-                  <div><h4>{lesson.final ? 'Your next step' : 'What to improve'}</h4><ul>{sum.improve.map(x => <li key={x}>{x}</li>)}</ul></div>
-                  <div><h4>Rina’s recommendation</h4><p>{sum.next || 'Practise this sentence once more, out loud, before moving on.'}</p></div>
-                </div>
-                {lesson.final && sum.rubric && <ul className={s.rubric}>{RUBRIC.map(([k, t]) => <li key={k} className={sum.rubric[k] ? s.achOn : ''}><span>{sum.rubric[k] ? '✓' : '–'}</span>{t}</li>)}</ul>}
+              <h3 className={s.h3}>Well done!</h3>
+              {!sum && (<>
+                <p className={s.lead}>Your personalised voice assessment is being prepared and will be sent to your email.</p>
+                <p className={s.small}>You can continue learning while we review your performance.</p>
               </>)}
-              <p className={s.small}>Practice attempts remaining: {Math.max(0, attemptsLeft)} of {st.sessionsMax}</p>
+              {sum?.empty && <p className={s.lead}>{sum.note}</p>}
+              {sum && !sum.empty && (<>
+                <p className={s.lead}>Your personalised voice assessment is ready. We have emailed it to you, and you can find it at any time under My Progress.</p>
+                {lesson.final && (<>
+                  {out.completedLesson
+                    ? <p className={s.done}>Assessment passed. Your progress is saved.</p>
+                    : sum.passed === false && <p className={s.warn}>You have not passed the speaking assessment yet. Revisit the lessons if you like, then try again.</p>}
+                  {sum.rubric && <ul className={s.rubric}>{RUBRIC.map(([k, t]) => <li key={k} className={sum.rubric[k] ? s.achOn : ''}><span>{sum.rubric[k] ? '✓' : '–'}</span>{t}</li>)}</ul>}
+                </>)}
+              </>)}
               <div className={s.heroBtns}>
-                {out.certificate && <button className={s.cta} disabled={busy} onClick={() => downloadCertificate(setBusy, setDlErr)}>{busy ? 'Preparing…' : 'Download your certificate'}</button>}
-                {lesson.final && out.completedLesson === 9 && !out.assessment?.quizPassed && <button className={s.cta} onClick={() => go('assessment')}>Next: take the knowledge quiz</button>}
-                {!lesson.final && nextLesson && <button className={s.cta} onClick={() => go('lesson', nextLesson.id)}>Next Lesson →</button>}
-                {attemptsLeft > 0 && !(out.completedLesson && lesson.final) && <button className={s.ghost} onClick={closePanel}>Practise Again</button>}
-                {!(nextLesson && !lesson.final) && !(lesson.final && out.completedLesson === 9) && <button className={s.ghost} onClick={closePanel}>Close</button>}
+                {out?.certificate && <button className={s.cta} disabled={busy} onClick={() => downloadCertificate(setBusy, setDlErr)}>{busy ? 'Preparing…' : 'Download your certificate'}</button>}
+                {lesson.final && out?.completedLesson === 9 && !out.assessment?.quizPassed && <button className={s.cta} onClick={() => go('assessment')}>Next: take the knowledge quiz</button>}
+                {!lesson.final && nextLesson && <button className={s.cta} onClick={() => go('lesson', nextLesson.id)}>Continue to Next Lesson →</button>}
+                {attemptsLeft > 0 && <button className={s.ghost} onClick={closePanel}>Practice Again</button>}
+                <button className={s.ghost} onClick={() => { closePanel(); go('learn'); }}>Back to Academy</button>
               </div>
+              <p className={s.small}>Practice attempts remaining: {Math.max(0, attemptsLeft)} of {st.sessionsMax}</p>
               {dlErr && <p className={s.err}>{dlErr}</p>}
             </div>
           )}
