@@ -10,7 +10,7 @@ const ASSET = {
   audio: (lessonId, key) => `/lesson-${lessonId}${lessonId === 4 ? '-proposal' : ''}-${key}.mp3`,   // e.g. public/lesson-5-guided.mp3 (lesson 4 has a new sentence: public/lesson-4-proposal-guided.mp3)
   cover: '/voice-control-cover.jpg',                              // public/voice-control-cover.jpg
   hero: '/sevil-velsha.png',                                      // public/sevil-velsha.png
-  rina: '/rina.jpg',                                              // public/rina.jpg : the same still image as the Rina avatar (optional)
+  rina: '/Reha.jpeg',                                              // public/rina.jpg : the same still image as the Rina avatar (optional)
 };
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
 async function api(path, { method = 'GET', body, keepalive, blob } = {}) {
