@@ -334,3 +334,49 @@
   .supportDiv { border-left: 0; padding-left: 0 !important; }
   .chat { right: 8px; bottom: 8px; }
 }
+
+/* ══ round 2: free / paid access, Rina intro, support, quiz review ══ */
+.valueTag { display: inline-block; margin: 0 0 8px !important; padding: 3px 12px; border: 1px solid var(--gold); border-radius: 999px; color: var(--goldHi) !important; font-size: 13px !important; letter-spacing: .04em; flex: none !important; }
+.invest { max-width: 760px; margin: 0 auto; text-align: left; }
+.price { font-family: 'Cormorant Garamond', serif; font-size: clamp(56px, 8vw, 84px); line-height: 1; margin: 4px 0 10px; color: #fff; }
+.price span { font-family: 'Inter', sans-serif; font-size: 18px; color: var(--mut); letter-spacing: .1em; }
+.closing { text-align: center; padding: 30px 0 50px; }
+.closing p { margin: 0 0 6px; font-family: 'Cormorant Garamond', serif; font-size: clamp(24px, 3vw, 34px); color: #e4dfd2; }
+.closing .closingEm { color: var(--goldHi); font-style: italic; margin-top: 10px; }
+.noteBar { width: min(900px, 90%); margin: 18px auto 0; }
+
+.unlock { display: grid; gap: 12px; justify-items: start; padding: 4px 0; }
+.unlockH { margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #fff; }
+.unlock .ticks { margin: 0 0 6px; }
+
+.rinaCard { display: grid; gap: 10px; padding: 24px; border: 1px solid var(--gold); border-radius: 18px; background: linear-gradient(160deg, var(--panel2), var(--panel)); max-width: 820px; }
+.rinaHead { display: flex; gap: 18px; align-items: flex-start; }
+.rinaHead .h3 { margin-bottom: 8px; }
+.rinaImg { flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); background: #15110a; color: var(--goldHi); font: 500 30px 'Cormorant Garamond', serif; }
+.taskList { margin: 0 0 8px; padding-left: 22px; color: #e4dfd2; display: grid; gap: 4px; }
+.startBox .rinaHead { max-width: 760px; }
+.startBox .say, .startBox .prose, .rinaCard .say, .rinaCard .prose { max-width: 760px; }
+.sessionBox { display: flex; flex-wrap: wrap; gap: 10px 0; width: 100%; max-width: 760px; margin: 6px 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.sessionBox > div { flex: 1 1 200px; padding: 14px 18px; display: grid; gap: 2px; border-right: 1px solid var(--line); }
+.sessionBox > div:last-child { border-right: 0; }
+.sessionBox span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.sessionBox b { font-size: 18px; color: var(--goldHi); font-weight: 600; }
+.exScen { margin: 0; font-size: 14.5px; color: #e4dfd2; }
+.exerciseLive .exText { font-size: 24px; }
+
+.modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .82); }
+.modalBox { position: relative; width: min(900px, 100%); padding: 18px; border: 1px solid var(--gold); border-radius: 16px; background: #0d0d0d; }
+.modalVideo { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; display: block; }
+.modalX { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: var(--mut); font-size: 30px; line-height: 1; cursor: pointer; z-index: 2; }
+
+.supportT { font-family: 'Cormorant Garamond', serif; font-size: 22px !important; color: var(--goldHi) !important; }
+a.supportBtn { text-decoration: none; }
+
+.review { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 16px; }
+.revCard { display: grid; gap: 8px; justify-items: start; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.revQ { margin: 0 0 4px; font-size: 18px; color: #fff; }
+.revLine { margin: 0; padding: 9px 14px; border-radius: 10px; width: 100%; font-size: 16px; }
+.revGood { color: #b9ecc5; background: rgba(110, 190, 130, .14); border: 1px solid rgba(110, 190, 130, .55); }
+.revWrong { color: #f6b8b0; background: rgba(224, 110, 100, .14); border: 1px solid rgba(224, 110, 100, .55); }
+.revWhy { margin: 2px 0 6px; color: #e4dfd2; font-size: 15.5px; }
+@media (max-width: 720px) { .rinaHead { flex-direction: column; } .sessionBox > div { border-right: 0; border-bottom: 1px solid var(--line); } .sessionBox > div:last-child { border-bottom: 0; } }
