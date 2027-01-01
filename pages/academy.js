@@ -7,9 +7,10 @@ const API = process.env.NEXT_PUBLIC_API_URL || '';
 /* Static files live directly in the public/ folder (no sub-folders).
    Change a name here if your file is called something else. */
 const ASSET = {
-  audio: (lessonId, key) => `/lesson-${lessonId}-${key}.mp3`,   // e.g. public/lesson-4-guided.mp3
+  audio: (lessonId, key) => `/lesson-${lessonId}${lessonId === 4 ? '-proposal' : ''}-${key}.mp3`,   // e.g. public/lesson-5-guided.mp3 (lesson 4 has a new sentence: public/lesson-4-proposal-guided.mp3)
   cover: '/voice-control-cover.jpg',                              // public/voice-control-cover.jpg
   hero: '/sevil-velsha.png',                                      // public/sevil-velsha.png
+  rina: '/rina.jpg',                                              // public/rina.jpg : the same still image as the Rina avatar (optional)
 };
 class ApiError extends Error { constructor(code, status) { super(code); this.code = code; this.status = status; } }
 async function api(path, { method = 'GET', body, keepalive, blob } = {}) {
@@ -25,15 +26,14 @@ async function api(path, { method = 'GET', body, keepalive, blob } = {}) {
 const describe = e => (e instanceof ApiError ? `server answered ${e.status} (${e.code})` : 'could not reach the server (check NEXT_PUBLIC_API_URL / CORS)');
 const mmss = n => { n = Math.max(0, Math.round(n)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 
-/* ═══════════ CURRICULUM (from the Voice Control AI Academy Student Course) ═══════════
-   markup in demo texts:  *word* = stressed word   ↑ ↓ = pitch movement   | = pause */
-/* Book pages: the PDF has 6 pages of front matter, so the PDF page = printed page + 6. */
-const BOOK_OFFSET = 6;
+/* ═══════════ CURRICULUM (Voice Control Academy) ═══════════
+   markup in texts:  *word* = stressed word   ↑ ↓ = pitch movement   | = pause
+   rina = { intro, scenario, question, task, bullets?, after? }  (the student answers in his own words: no scripted answers) */
+
 const yt = q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;   // replace any of these with the exact video link if you like
 
 const LESSONS = [
   { id: 1, title: 'The Power of a Pause', goal: 'Hear where one thought ends and give the next idea room.',
-    parts: [{ label: 'Read aloud', text: 'I thought I’d missed my *chance.* | Then the phone rang.' }],
     learn: ['## Why British Theatre?',
       'What can Shakespearean actors teach you about succeeding in a job interview, delivering a presentation or leading a business meeting?',
       'They understand how to command attention through silence, pitch, rhythm and emphasis.',
@@ -43,13 +43,16 @@ const LESSONS = [
     book: { text: 'In my book Voice Control, I explain how British stage actors use silence to command attention, and how you can do the same.',
       links: [{ label: 'Read “Why British Theatre?” →', sub: 'Voice Control · Introduction · Page 11', page: 11 }, { label: 'Read “Pausing” →', sub: 'Voice Control · Chapter 1 · Page 16', page: 16 }] },
     leader: { name: 'Brian Tracy', role: 'Author and International Speaker', text: 'Listen carefully to where Brian Tracy pauses and how long he remains silent. Notice how those moments of silence give greater significance to his words.', url: yt('Brian Tracy Public Speaking Tip The Power of the Pause'), caption: 'Public Speaking Tip: The Power of the Pause' },
-    demo: { bad: 'I thought I’d missed my chance. Then the phone rang.', good: 'I thought I’d missed my *chance.* | Then the phone rang.', note: 'Notice how the silence after “chance” makes you wait for what comes next.' },
-    tryText: ['I thought I’d missed my chance. Then the phone rang.'], tryTask: 'Read it once straight through, then pause after “chance.” What did the silence give you time to expect?',
-    rina: 'Read both thoughts aloud. Listen for where Rina heard the pause. After her spoken feedback, you can try once more.',
+    demo: { bad: 'I thought I’d missed my chance. Then the phone rang.', good: 'I thought I’d missed my *chance.* ↓ | Then the phone rang. ↓', note: 'Notice how a moment of silence creates anticipation. Your listener wants to know what happens next.' },
+    tryIntro: 'Imagine you are standing in front of an audience, sharing the most important lesson of your career.',
+    tryText: ['The biggest mistake I ever *made* | was believing I wasn’t good enough.'],
+    tryTask: ['Pause deliberately after “made.” Hold the silence for one to two seconds before revealing the rest of your thought.', 'Now repeat the sentence without the pause. Notice how the emotional impact changes.', 'Silence gives your words weight.'],
+    rina: { intro: 'Rina listens to your delivery and provides immediate feedback on the timing and duration of your pauses.',
+      scenario: 'Imagine you are delivering the opening of a motivational speech.', question: 'What is one lesson you learned the hard way that you wish you had known earlier?',
+      task: 'Answer in your own words. Build anticipation by pausing just before revealing your most important message.' },
     learned: 'Finish one thought, leave a brief beat, then say what comes next.' },
 
   { id: 2, title: 'How Pitch Changes Meaning', goal: 'Use a falling or rising ending to change how confident you sound.',
-    parts: [{ label: 'Part 1 · Uncertain (rising ending)', text: 'I believe we have the right *solution.* ↑' }, { label: 'Part 2 · Confident (falling ending)', text: 'I believe we have the right *solution.* ↓' }],
     learn: ['Pitch is how high or low your voice moves.',
       'The same words can sound uncertain or authoritative. Only the movement at the end changes: a rising ending invites reassurance, a falling ending communicates conviction.',
       'In a meeting, an interview or a negotiation, that small movement decides whether you sound hesitant or convincing.'],
@@ -57,52 +60,70 @@ const LESSONS = [
       links: [{ label: 'Read “Pitch” →', sub: 'Voice Control · Chapter 1 · Page 15', page: 15 }] },
     leader: { name: 'Julian Treasure', role: 'Sound and Communication Expert', text: 'Listen to how Julian changes the pitch of his voice. Notice how a rising ending can turn a statement into a question and completely change the listener’s interpretation.', url: yt('Julian Treasure How to Speak So That People Want to Listen TED'), caption: 'How to Speak So That People Want to Listen · TED' },
     demo: { bad: 'I believe we have the right *solution.* ↑', badSub: 'Uncertainty', badNote: 'Your voice rises, inviting reassurance.',
-      good: 'I believe we have the right *solution.* ↓', goodSub: 'Confidence and authority', goodNote: 'Your voice falls, communicating conviction.', note: 'Only the pitch at the end changes. The meaning changes with it.' },
-    tryText: ['“I believe we have the right solution.” ↑ (uncertain)', '“I believe we have the right solution.” ↓ (confident)'], tryTask: 'Say both versions. Keep pace and loudness similar and change only how your pitch moves at the end. Which one would you trust in a boardroom?',
-    rina: 'Say the sentence twice: first sounding uncertain, then confident. After her spoken feedback, you can try once more.',
+      good: 'I believe we have the right *solution.* ↓', goodSub: 'Confidence and authority', goodNote: 'Your voice falls, communicating conviction.', note: 'Notice how changing the direction of your pitch at the end can change how confident you sound.' },
+    tryIntro: 'Imagine you are negotiating your salary with a potential employer.',
+    tryText: ['“I believe my experience justifies a higher salary.” ↑', '“I believe my experience justifies a higher salary.” ↓'],
+    tryTask: ['Say both versions aloud. Keep your pace and loudness consistent. Change only the direction of your pitch at the end.', 'Which version communicates greater conviction?'],
+    rina: { intro: 'Rina listens to your delivery and provides immediate feedback on your intonation.',
+      scenario: 'Imagine you are being interviewed for a leadership position.', question: 'Why do you believe you’re ready to take on a leadership role?',
+      task: 'Answer in your own words. Use a controlled falling intonation at the end of your key statements to communicate confidence and conviction.' },
     learned: 'Pitch changes how your words are heard. A falling ending sounds convinced; a rising ending asks for reassurance.' },
 
   { id: 3, title: 'Stress the Word That Matters', goal: 'Use stress to direct attention to the detail that matters most.',
-    parts: [{ label: 'Rina asks', text: '“By how much did your company increase revenue?”' }, { label: 'You answer', text: 'We increased revenue by *THIRTY PERCENT* in six months.' }],
     learn: ['Stress can make a word stand out through pitch, duration and intensity.',
+      'In plain words: pitch is how high or low your voice is, duration is how long you hold a word, and intensity is how strongly you say it.',
       'Choose the word that carries the information your listener needs, and give that word more weight than the words around it.'],
-    book: { text: 'In my book Voice Control, I explain how stress and emphasis direct your listener’s attention to the word that matters.',
-      links: [{ label: 'Read “Rehearsal Room Exercises” →', sub: 'Voice Control · Chapter 10 · Page 210', page: 210 }] },
+    book: { title: 'Explore the Science Behind Sentence Stress',
+      text: 'In my book Voice Control, I demonstrate how subtle changes in pitch and intensity draw the listener’s attention to specific words and strengthen the persuasive power of speech.',
+      note: 'Listen to Audio 4.4 and follow the diagram. The blue line represents pitch, and the green line represents intensity.',
+      links: [{ label: 'Read “When Confidence Gets Specific” →', sub: 'Voice Control · Chapter 4 · Pages 76–77', page: 76 }] },
     leader: { name: 'Simon Sinek', role: 'Author and Leadership Expert', text: 'Listen carefully to how Simon emphasises WHAT and WHY. Notice how stressing two words creates a powerful contrast and makes his message memorable.', url: yt('Simon Sinek How great leaders inspire action TEDxPugetSound'), quote: '“People don’t buy WHAT you do. They buy WHY you do it.”', caption: 'Start With Why · TEDxPugetSound · 04:39' },
-    demo: { intro: 'Imagine you are presenting your company’s results to investors.', bad: 'We increased revenue by thirty percent in six months.', badNote: 'The key achievement is lost through insufficient emphasis.',
-      good: 'We increased revenue by *THIRTY PERCENT* in six months.', goodNote: 'Emphasize the magnitude of your achievement.', note: 'One sentence. One communication goal. One targeted speaking skill.' },
-    tryText: ['We increased revenue by THIRTY PERCENT in six months.'], tryTask: 'Make “thirty percent” stand out through changes in pitch, duration and intensity.',
-    rina: 'Rina asks: “By how much did your company increase revenue?” Answer with the sentence on your screen. After her spoken feedback, you can try once more.',
+    demo: { bad: 'We increased revenue by thirty percent in six months.', badNote: 'The key achievement is lost through insufficient emphasis.',
+      good: 'We increased revenue by *THIRTY PERCENT* in six months.', goodNote: 'Emphasise the magnitude of your achievement.', note: 'Notice how emphasising the key achievement directs your listener’s attention to the information you want them to remember.' },
+    tryIntro: 'Imagine you are presenting your team’s achievements to senior management.',
+    tryText: ['We completed the project *THREE WEEKS* ahead of schedule.'],
+    tryTask: ['Make the time saved stand out through changes in pitch, duration and intensity.'],
+    rina: { intro: 'Rina will provide feedback on your use of sentence stress and emphasis.',
+      scenario: 'Imagine you are attending a job interview.', question: 'What is your greatest professional achievement, and what made it particularly significant?',
+      task: 'Answer in your own words. Identify the most important information you want the interviewer to remember and give it greater vocal prominence.' },
     learned: 'Moving the stress changes which part of the message the listener pays attention to.' },
 
   { id: 4, title: 'Pace and Rhythm', goal: 'Keep related words together so the listener can follow your thoughts.',
-    parts: [{ label: 'Read aloud', text: 'After the rain stopped | we went outside | and saw a rainbow over the trees.' }],
     learn: ['Pace is how quickly you speak. Rhythm shapes how phrases flow and how listeners hear their boundaries.',
+      'Speaking in thought groups, a few words that belong together, makes your message easy to follow.',
       'Then say it faster while keeping clarity. Speed tests whether your articulation holds under pressure.'],
     book: { text: 'In my book Voice Control, I explain how pace and rhythm give your thoughts shape, and how to practise them like an actor.',
       links: [{ label: 'Read “Rehearsal Room Exercises” →', sub: 'Voice Control · Chapter 10 · Page 210', page: 210 }] },
     leader: { name: 'Denzel Washington', role: 'Academy Award-Winning Actor and Director', text: 'Listen to how Denzel Washington varies his speaking pace, stretches important words and uses pauses to create a powerful rhythm. Notice when he speeds up, when he slows down and how these changes hold your attention.', url: yt('Denzel Washington Fall Forward University of Pennsylvania commencement 2011'), caption: 'Fall Forward · University of Pennsylvania, 2011' },
-    demo: { bad: 'After the rain stopped we went outside and saw a rainbow over the trees.', good: 'After the rain stopped | we went outside | and saw a rainbow over the trees.', note: 'Three groups. Words inside a group flow together; the beats sit between groups.' },
-    tryText: ['After the rain stopped / we went outside / and saw a rainbow over the trees.'], tryTask: 'Read once at your natural pace, then read again with a small beat at the slashes. Keep the words within each group flowing.',
-    rina: 'Read the sentence aloud. Listen for which words sound connected. After her spoken feedback, you can try once more.',
+    demo: { bad: 'We reviewed the proposal, discussed the risks and agreed on the next steps.', good: 'We reviewed the proposal | discussed the risks | and agreed on the next steps.', note: 'Notice how grouping related words creates a clear, natural rhythm.' },
+    tryIntro: 'Imagine you are opening a business presentation.',
+    tryText: ['Today, I’ll explain our strategy | share our latest results | and outline our priorities for next year.'],
+    tryTask: ['Keep the words within each thought group connected. Pause briefly between groups and maintain a natural flow.'],
+    rina: { intro: 'Rina will provide immediate feedback on your pace, rhythm and pauses.',
+      scenario: 'Imagine you are attending a job interview.', question: 'How do you approach a challenging project?',
+      task: 'Answer in your own words. Organise your thoughts into meaningful groups, maintain a natural rhythm and pause briefly between ideas.' },
     learned: 'Speak at a comfortable pace and organise your ideas into groups the listener can follow.' },
 
   { id: 5, title: 'Express Genuine Joy', goal: 'Use a wider pitch range and a brighter tone to express genuine joy.',
-    parts: [{ label: 'Share a moment of joy', text: 'I’ve been *waiting* ↑ for this moment for *so long* ↑ | and I can’t *believe* ↑ it’s *finally happening* ↓!' }],
     learn: ['Imagine that something you have been dreaming about for years is finally happening. Joy is not only in the words. It is heard in a wider pitch range, an expressive rhythm, meaningful emphasis and a brighter tone of voice.',
+      'In plain words: a wider pitch range means your voice travels higher and lower than usual, instead of staying on one note.',
       'Can you hear the smile in your own voice?'],
-    book: { text: 'In my book Voice Control, I explain how changes in pitch help us communicate warmth, joy and genuine interest.',
-      links: [{ label: 'Read “Joy: Projecting Radiance” →', sub: 'Voice Control · Chapter 2 · Page 29', page: 29 }] },
+    book: { title: 'Explore the Science Behind Joy', noSig: true, text: 'Discover how small changes in your voice create warmth, sincerity and genuine emotional connection.',
+      note: 'Listen to the audio and follow the diagram to see how the voice changes. The blue line represents pitch, and the green line represents intensity.',
+      links: [{ label: 'Read “Joy: Projecting Radiance” →', sub: 'Voice Control · Chapter 2 · Pages 28–30', page: 28 }] },
     leader: { name: 'Oprah Winfrey', role: 'Media Entrepreneur and Philanthropist', text: 'Listen to the opening of Oprah’s speech. Notice how changes in pitch, vocal brightness and expressive rhythm convey genuine joy and create an emotional connection with her audience. Can you hear the smile in her voice?', url: yt('Oprah Winfrey Harvard commencement address 2013'), caption: 'Commencement Address · Harvard University, 2013' },
-    demo: { bad: 'I’ve been waiting for this moment for so long and I can’t believe it’s finally happening.', good: 'I’ve been *waiting* ↑ for this moment for *so long* ↑ | and I can’t *believe* ↑ it’s *finally happening* ↓!', note: 'Listen to the wider pitch range, the short pause and the brighter tone.' },
-    tryText: ['I’ve been waiting for this moment for so long, and I can’t believe it’s finally happening!'], tryTask: 'Imagine something you have dreamed about for years is finally happening. Let a wider pitch range and a brighter tone carry your joy.',
-    rina: 'Imagine that something you have been dreaming about for years is finally happening. Share your joy with Rina. Let your voice reflect your genuine excitement. Listen to her feedback and try again.',
+    demo: { bad: 'I’ve been waiting for this moment for so long, and I can’t believe it’s finally happening!', good: 'I’ve been *waiting* ↑ for this moment for *so long* ↑ | and I can’t *believe* ↑ it’s *finally happening* ↓!', note: 'Listen to the wider pitch range, the short pause and the brighter tone.' },
+    tryIntro: 'Imagine your team has just achieved something extraordinary after months of hard work.',
+    tryText: ['“We did it! After all those months of hard work, we finally made it!”'],
+    tryTask: ['Let your voice rise naturally on “We did it!” Pause briefly, then allow warmth and excitement to build towards “finally made it!”'],
+    rina: { intro: 'Rina listens to your delivery and provides immediate feedback on how naturally you express joy.',
+      scenario: 'Think of a moment in your life when you received wonderful news.', question: 'Can you tell me about a moment when something you had been hoping for finally came true?',
+      task: 'Share your experience in your own words. Allow your pitch to vary naturally and let your voice reflect the joy you felt at that moment.' },
     learned: 'You learned how to express genuine joy through a wider pitch range, expressive rhythm, meaningful emphasis and a brighter tone of voice.' },
 
   { id: 6, title: 'Show Enthusiasm with Control', goal: 'Focus vocal energy on one detail and keep the rest easy to follow.',
-    parts: [{ label: 'Share the good news', text: 'We’ve *finally* ↑ completed the project | and I can’t *wait* ↑ to show you what we’ve achieved ↓!' }],
     learn: ['Have you ever listened to someone speak about an idea with such enthusiasm that you wanted to become part of it?',
-      'That is the power of vocal enthusiasm.',
+      'That is the power of vocal enthusiasm. Enthusiasm is different from joy: it communicates energy, conviction and excitement about an idea or an opportunity.',
       'When you are genuinely enthusiastic, your pitch range expands, your voice gains energy, and certain words stand out through changes in pitch, intensity and duration.',
       'The secret is knowing **where to concentrate that energy**. Too much can sound exaggerated. Too little can leave your audience indifferent.',
       'In this lesson, I will show you how to express enthusiasm naturally and inspire others to share your excitement.'],
@@ -110,45 +131,59 @@ const LESSONS = [
       links: [{ label: 'Explore Voice Control →', sub: 'Voice Control · Chapter 3 · “Enthusiasm: Theatrical Energy” · Pages 44–45', page: 44 }] },
     leader: { name: 'Brendon Burchard', role: 'Author and High Performance Coach', text: 'Listen to how Brendon communicates enthusiasm through changes in pitch, tempo and vocal intensity. Notice how he directs his energy towards the words he wants his audience to remember.', url: yt('Brendon Burchard How to Generate Energy in Your Life'), caption: 'How to Generate Energy in Your Life' },
     demo: { bad: 'We’ve finally completed the project, and I can’t wait to show you what we’ve achieved!', good: 'We’ve *finally* ↑ completed the project | and I can’t *wait* ↑ to show you what we’ve achieved ↓!', note: 'Listen to how the speaker builds enthusiasm through changes in pitch, emphasis and rhythm. Notice the short pause before sharing the excitement of the result.' },
-    tryText: ['We’ve finally completed the project, and I can’t wait to show you what we’ve achieved!'], tryTask: 'Lift slightly on “finally” and “wait”, leave a short pause after “project”, and let the ending fall.',
-    rina: 'Share the good news with Rina using the sentence on your screen. After her spoken feedback, you can try once more.',
+    tryIntro: 'Imagine you are introducing a breakthrough innovation to potential investors.',
+    tryText: ['“What *excites me most* about this technology is its *potential* to change *millions of lives.*”'],
+    tryTask: ['Build energy on “excites me most,” slightly increase your pitch on “potential,” and deliver “millions of lives” with controlled intensity and conviction.', 'Maintain a natural pace. Avoid excessive volume.'],
+    rina: { intro: 'Rina listens to your delivery and provides immediate feedback on your pitch, rhythm and vocal energy.',
+      scenario: 'Imagine you have an opportunity to present an idea you genuinely believe in.', question: 'What is one idea or project you are passionate about, and why should others be excited about it?',
+      task: 'Answer in your own words. Communicate your enthusiasm through purposeful changes in pitch, rhythm and intensity while maintaining clarity and control.' },
     learned: 'Put your energy on the detail that excites you and keep the rest easy to follow.' },
 
   { id: 7, title: 'Sound Calm and Confident', goal: 'Use a measured tempo, a deliberate pause and a firm ending to sound composed under pressure.',
-    parts: [{ label: 'Your decision is being challenged', text: 'Our decision is based on *facts* ↓ | and we are prepared to *stand by it* ↓.' }],
     learn: ['Have you ever noticed how some people remain calm and convincing even when everyone around them is under pressure?',
       'Their voice is steady. They take their time. They allow themselves to pause.',
-      'Confidence is often heard in the way you finish your sentence. A controlled fall in pitch, combined with a measured pace and deliberate pauses, can communicate certainty and authority.',
+      'Confidence is often heard in the way you finish your sentence. A controlled fall in pitch (your voice settling downwards at the end), combined with a measured pace and deliberate pauses, can communicate certainty and authority.',
       'In this lesson, I will show you how to sound composed even when you feel nervous.'],
     book: { text: 'Curious about the science behind vocal confidence? Explore my book, Voice Control.',
       links: [{ label: 'Explore Voice Control →', sub: 'Voice Control · Chapter 4 · “Confidence: Stage Presence” · Page 68', page: 68 }] },
-    leader: { name: 'Christine Lagarde', role: 'President of the European Central Bank', text: 'Observe how Christine Lagarde responds to challenging questions during a press conference. Pay particular attention to her pauses before answering, her controlled speaking tempo, her pitch movements and sentence endings, and her ability to maintain composure under pressure. As you listen, ask yourself: What makes her sound so confident?', url: yt('Christine Lagarde ECB press conference 11 April 2024'), caption: 'Source: European Central Bank · April 11, 2024' },
+    leader: { name: 'Christine Lagarde', role: 'President of the European Central Bank', text: 'Observe how Christine Lagarde responds to challenging questions during a press conference. Pay particular attention to her pauses before answering, her controlled speaking tempo, her pitch movements and sentence endings, and her ability to maintain composure under pressure. As you listen, ask yourself: What makes her sound so confident?', url: 'https://www.youtube.com/watch?v=yc_zOgQOfVw', caption: 'Source: European Central Bank · April 11, 2024' },
     demo: { intro: 'Situation: your decision is being challenged during an important meeting.', bad: 'Our decision is based on facts, and we are prepared to stand by it. ↑', badNote: 'Rushed, hesitant, uncertain ending.',
       good: 'Our decision is based on facts ↓ | and we are prepared to stand by it ↓.', goodNote: 'Measured tempo, deliberate pause, firm falling intonation.',
       note: 'Notice how the speaker maintains authority without raising their voice. The deliberate pause gives weight to the argument, while the falling intonation communicates conviction.' },
-    tryText: ['Our decision is based on facts, and we are prepared to stand by it.'], tryTask: 'Slow your tempo, pause after “facts” and let both endings fall firmly.',
-    rina: 'Imagine your decision is being challenged in an important meeting. Respond calmly with the sentence on your screen. After her spoken feedback, you can try once more.',
-    learned: 'A measured tempo, a deliberate pause and a firm falling ending communicate calm authority.' },
+    tryIntro: 'Imagine a client is pressuring you to accept unreasonable conditions.',
+    tryText: ['“I understand your concerns ↓ | but I cannot agree to those terms ↓.”'],
+    tryTask: ['Maintain a measured pace. Pause briefly after “concerns” and finish with firm, falling intonation. Remain calm and respectful without sounding apologetic or aggressive.'],
+    rina: { intro: 'Rina listens to your delivery and provides immediate feedback on your pace, pauses and intonation.',
+      scenario: 'Imagine you are in a job interview. The interviewer questions your qualifications for the position.', question: 'Other candidates have more experience than you. Why should we choose you?',
+      task: 'Respond in your own words. Take a moment before answering, maintain a steady pace and finish your statements with confident, falling intonation.' },
+    learned: 'A measured tempo, a deliberate pause and a firm falling ending communicate calm authority, even when someone challenges you.' },
 
   { id: 8, title: 'Hold Attention When You Speak', goal: 'Use pauses, pitch and emphasis to hold your audience’s attention.',
-    parts: [{ label: 'Launch it on stage', text: 'Today ↑ | we are introducing a *revolutionary technology* ↑ | that will change the way people communicate ↓.' }],
     learn: ['Why can some speakers hold an audience’s attention for hours?',
       'The secret lies in strategic pauses, pitch variation and emphasis. Give each idea room to breathe and create anticipation for what comes next.'],
     book: { text: 'Explore my analysis of Steve Jobs in my book, Voice Control.',
-      links: [{ label: 'Explore Voice Control →', sub: 'Voice Control · Chapter 11 · Page 261', page: 261 }] },
+      links: [{ label: 'Explore Voice Control →', sub: 'Voice Control · Chapter 11 · Pages 260–263', page: 260 }] },
     leader: { name: 'Steve Jobs', role: 'Stanford, 2005', text: 'Listen to how Steve Jobs uses pauses and emphasis to build curiosity and hold his audience’s attention.', url: 'https://www.youtube.com/watch?v=Hd_ptbiPoXM', caption: 'Stanford Commencement Address · 2005' },
-    demo: { bad: 'Today we are introducing a revolutionary technology that will change the way people communicate.', good: 'Today ↑ | we are introducing a *revolutionary technology* ↑ | that will change the way people communicate ↓.', note: 'Three ideas. Two strategic pauses. One memorable story.',
-      extra: '“At twenty-five, I lost my job. ↓ | Six months later, I started my own company. ↓ | Today, we employ a thousand people. ↓”' },
-    tryText: ['Today ↑ / we are introducing a revolutionary technology ↑ / that will change the way people communicate ↓.'], tryTask: 'Pause after “Today” and after “technology”, lift on the first two ideas and let the last one fall.',
-    rina: 'Imagine you are launching something important on stage. Deliver the sentence on your screen. After her spoken feedback, you can try once more.',
+    demo: { bad: 'Today, we are introducing a revolutionary technology that will change the way people communicate.', good: 'Today, ↑ | we are introducing a *revolutionary technology* ↑ | that will change the way people communicate ↓.', note: 'Notice how the speaker uses strategic pauses, pitch variation and emphasis to build anticipation and hold the audience’s attention.' },
+    tryIntro: 'Imagine you are sharing your entrepreneurial journey with an audience.',
+    tryText: ['“At twenty-five, I lost my job. ↓ | Six months later, I started my own company. ↓ | Today, we employ *a thousand people.* ↓”'],
+    tryTask: ['Begin with a measured, serious tone. Pause after each turning point. Build energy towards the final statement and emphasise “a thousand people.”', 'Three ideas. Two strategic pauses. One memorable story.'],
+    rina: { intro: 'Rina listens to your delivery and provides immediate feedback on your ability to maintain your listener’s attention.',
+      scenario: 'Imagine you have been invited to speak at a conference.', question: 'Can you tell me about a turning point in your life that changed the direction of your career?',
+      task: 'Tell your story in your own words. Structure it around three moments:', bullets: ['The challenge you faced.', 'The decision you made.', 'The result that followed.'],
+      after: 'Use strategic pauses, changes in pitch and deliberate emphasis to keep your listener engaged.' },
     learned: 'Give each idea room and make the takeaway audible.' },
 
   { id: 9, title: 'It’s Your Time to Speak', goal: 'Bring everything together in your own words.', final: true,
-    parts: [{ label: 'Your question · 60 seconds', text: '“If you could change one thing about the world, what would it be, and why?”' }],
-    learn: [], demo: { bad: '', good: '', note: '' }, tryText: [], tryTask: '',
-    rina: 'Imagine you have been invited to speak at an international conference. You have 60 seconds to answer one question. Speak from your own experience, express your ideas freely and make your audience care. Rina will ask you one follow-up question and evaluate your delivery.',
+    learn: [], demo: { bad: '', good: '', note: '' }, tryText: [], tryTask: [],
+    rina: { intro: 'Imagine you have been invited to speak at an international conference. You have 60 seconds to answer one question. Speak from your own experience, express your ideas freely and make your audience care. Rina will ask you one follow-up question and evaluate your delivery.',
+      question: 'If you could change one thing about the world, what would it be, and why?' },
     learned: '' },
 ];
+
+const INCLUDED = ['All nine interactive lessons.', 'Live practice and feedback with Rina.', 'Learning from world leaders.', 'Complimentary Voice Control book ($39 value).', 'Direct access to Sevil Velsha via WhatsApp.', 'Final assessment and certificate of completion.'];
+const WHATSAPP = process.env.NEXT_PUBLIC_SEVIL_WHATSAPP || '17786366633';   // digits only, with country code
+const RINA_DEMO = process.env.NEXT_PUBLIC_RINA_DEMO_URL || '/rina-demo.mp4';   // the prerecorded "Watch Rina in Action" video (public/rina-demo.mp4)
 
 const CORE = LESSONS;
 const STEPS = ['Learn', 'Watch and Listen', 'Practise Independently', 'Practise with Rina', 'Receive Live Feedback', 'Complete the Lesson'];
@@ -171,29 +206,50 @@ function fmt(str) {
 }
 
 /* Play button for the two pre-recorded demonstrations. One shared audio element: starting a clip stops the previous one.
-   Clips are static mp3 files (generated once), so replaying never uses any ElevenLabs credits. */
+   Each clip is looked up as a static file first (public/lesson-N-flat.mp3, public/lesson-N-guided.mp3). If that file is missing the page asks
+   the server (/academy/demo/N/flat.mp3), which serves or creates-and-caches the recording. Replaying never costs anything. */
 function useDemoAudio(lessonId, onFirst, onBoth) {
   const audio = useRef(null);
   const heard = useRef({});
+  const src = useRef({});
   const [playing, setPlaying] = useState(null);
   const [missing, setMissing] = useState({});
-  useEffect(() => () => { try { audio.current?.pause(); } catch { /* ignore */ } }, []);
+  const apiUrl = key => `${API}/academy/demo/${lessonId}/${key}.mp3`;
+  useEffect(() => {
+    let dead = false;
+    heard.current = {};
+    ['flat', 'guided'].forEach(key => {
+      const st = ASSET.audio(lessonId, key);
+      src.current[key] = st;
+      fetch(st, { method: 'HEAD' })
+        .then(r => { if (!dead && !(r.ok && /audio|octet/i.test(r.headers.get('content-type') || ''))) src.current[key] = apiUrl(key); })
+        .catch(() => { if (!dead) src.current[key] = apiUrl(key); });
+    });
+    return () => { dead = true; try { audio.current?.pause(); } catch { /* ignore */ } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId]);
   const toggle = (key) => {
     if (!audio.current) audio.current = new Audio();
     const a = audio.current;
     if (playing === key) { a.pause(); setPlaying(null); return; }
     a.pause();
     a.onended = () => setPlaying(p => (p === key ? null : p));
-    a.onerror = () => { setPlaying(null); setMissing(m => ({ ...m, [key]: true })); };
-    a.src = ASSET.audio(lessonId, key);
-    a.currentTime = 0;
+    a.onerror = null;
     setMissing(m => ({ ...m, [key]: false }));
     setPlaying(key);
-    a.play().then(() => {
+    const ok = () => {
       if (!Object.keys(heard.current).length) onFirst();
       heard.current[key] = true;
       if (heard.current.flat && heard.current.guided) onBoth();
-    }).catch(() => { setPlaying(null); setMissing(m => ({ ...m, [key]: true })); });
+    };
+    const fail = () => { setPlaying(null); setMissing(m => ({ ...m, [key]: true })); };
+    const tryUrl = (url, more) => {
+      a.src = url; a.currentTime = 0;
+      const p = a.play();
+      (p && p.then ? p : Promise.resolve()).then(ok).catch(() => { if (more) tryUrl(more); else fail(); });
+    };
+    const first = src.current[key] || ASSET.audio(lessonId, key);
+    tryUrl(first, first === apiUrl(key) ? null : apiUrl(key));
   };
   return { playing, missing, toggle };
 }
@@ -246,9 +302,10 @@ function Nav({ go, authed, onStart }) {
 }
 
 function Footer() {
+  const y = new Date().getFullYear();
   return (
     <footer className={s.footer}>
-      <p>© {new Date().getFullYear()} Voice Control AI · Voice Control AI Academy</p>
+      <p>© {y > 2026 ? `2026–${y}` : '2026'} Voice Control Academy</p>
       <p className={s.footSmall}>Based on Voice Control by Sevil Velsha</p>
     </footer>
   );
@@ -277,21 +334,30 @@ function HeroPhoto() {
   return <img className={s.heroImg} src={ASSET.hero} alt="Sevil Velsha, Founder and Intonation Researcher" onError={() => setOk(false)} />;
 }
 
-function Landing({ onStart }) {
-  const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+function Landing({ onFree, onUnlock, busy, err, paid }) {
+  const items = [
+    ['01', '9 Professional Video Lessons', 'Master pitch, tempo, rhythm, pauses, emphasis and emotional expression through a structured, research-based training program.'],
+    ['02', 'Learn from World Leaders', 'Analyze the voices of influential leaders and speakers. Understand precisely how they use intonation to inspire, persuade and command attention.'],
+    ['03', '18 Interactive AI Coaching Sessions', 'Practise what you learn with your AI voice coach. Receive personalized feedback and discover exactly what to improve.'],
+    ['04', 'Voice Control Book — FREE', 'Receive your complimentary copy of Voice Control: Speak with Confidence, Influence, and Authority, featuring scientific diagrams and over 70 audio demonstrations.', '$39 value included'],
+    ['05', 'Direct Access to the Author & Founder', 'Ask Sevil Velsha questions about your training directly through WhatsApp. Receive personal guidance from the researcher behind the methodology.'],
+    ['06', 'Lifetime Access', 'Revisit all nine lessons and educational materials whenever you need to refresh your skills.'],
+  ];
+  const checks = ['9 professional video lessons', 'World leaders’ speech analysis', '18 AI coaching sessions', 'Personalized voice feedback', 'Complimentary $39 book', 'Direct WhatsApp access to the author & founder', 'Lifetime access to learning materials'];
   return (<>
     <section className={s.hero}>
       <div className={s.heroGlow} />
       <div className={s.heroGrid}>
         <div className={s.heroText}>
-          <p className={s.heroEyebrow}>VOICE CONTROL AI ACADEMY</p>
-          <h1 className={s.heroH1}>Master the Way<em>You Speak</em></h1>
-          <p className={s.heroLead}>Built on 8 years of research in English intonation</p>
-          <p className={s.heroSub}>Learn to control pitch, rhythm and pauses with guided exercises and personalised AI coaching.</p>
+          <p className={s.heroEyebrow}>VOICE CONTROL ACADEMY</p>
+          <h1 className={s.heroH1}>Speak with Confidence,<em>Influence and Authority.</em></h1>
+          <p className={s.heroLead}>8 Years of Scientific Research. 9 Practical Lessons.</p>
+          <p className={s.heroSub}>Developed by Sevil Velsha, phonetic researcher, author of Voice Control and founder of SAYIT.</p>
+          <p className={s.heroSub}>Learn to eliminate monotonous delivery, control nervous speech, hold attention and communicate with confidence in meetings, presentations and everyday conversations.</p>
           <div className={s.heroBtns}>
-            <button className={s.heroCta} onClick={onStart}>Start Learning</button>
-            <button className={s.heroGhost} onClick={() => scrollTo('curriculum')}>Explore the Curriculum</button>
+            <button className={s.heroCta} onClick={onFree}>{paid ? 'Continue Learning' : 'Start Your First Lesson Free'}</button>
           </div>
+          {!paid && <p className={s.small}>No credit card required.</p>}
         </div>
         <figure className={s.heroFig}>
           <Wave />
@@ -306,51 +372,42 @@ function Landing({ onStart }) {
     </section>
 
     <section className={s.wrap}>
-      <h2 className={s.h2}>Two ways to learn</h2>
-      <div className={s.twoCols}>
-        <div className={s.optCard}>
-          <p className={s.kicker}>INDEPENDENT PRACTICE</p>
-          <h3 className={s.h3}>Voice Control AI</h3>
-          <ul className={s.ticks}><li>Instant voice analysis</li><li>Personalised feedback</li><li>Open conversation with Rina</li><li>Ongoing practice</li></ul>
-          <a className={s.ghost} href="/">Open Voice Control AI</a>
-        </div>
-        <div className={`${s.optCard} ${s.optGold}`}>
-          <p className={s.kicker}>STRUCTURED LEARNING</p>
-          <h3 className={s.h3}>Voice Control AI Academy</h3>
-          <ul className={s.ticks}><li>Step-by-step lessons</li><li>Guided exercises</li><li>Lesson-specific conversations with Rina</li><li>Progress tracking and certification</li></ul>
-          <button className={s.cta} onClick={onStart}>Start Learning</button>
-        </div>
-      </div>
-    </section>
-
-    <section className={s.wrap}>
-      <h2 className={s.h2}>How every lesson works</h2>
-      <ol className={s.stepsRow}>
-        {STEPS.map((t, i) => <li key={t} style={{ '--i': i }}><span>{i + 1}</span>{t}</li>)}
-      </ol>
-      <p className={s.lead}>Every lesson is open from the start. Follow the steps in any order, skip ahead or repeat a lesson as often as you like. Press <b>Start Practice with Rina</b> whenever you are ready: your practice sentence stays on screen beside her throughout.</p>
-    </section>
-
-    <section id="curriculum" className={s.wrap}>
-      <h2 className={s.h2}>The curriculum</h2>
+      <h2 className={s.h2}>What’s Included in Your Academy Access</h2>
       <div className={s.curGrid}>
-        {CORE.map((l, i) => (
-          <article key={l.id} className={s.curCard} style={{ '--i': i }}>
-            <span className={s.curNo}>{String(l.id).padStart(2, '0')}</span>
-            <h3>{l.title}</h3>
-            <p>{l.goal}</p>
+        {items.map(([n, t, d, extra], i) => (
+          <article key={n} className={s.curCard} style={{ '--i': i }}>
+            <span className={s.curNo}>{n}</span>
+            <h3>{t}</h3>
+            {extra && <p className={s.valueTag}>{extra}</p>}
+            <p>{d}</p>
           </article>
         ))}
       </div>
-      
     </section>
 
+    {!paid && (
+      <section id="investment" className={s.wrap}>
+        <div className={`${s.optCard} ${s.optGold} ${s.invest}`}>
+          <p className={s.kicker}>YOUR INVESTMENT</p>
+          <p className={s.price}>$79 <span>USD</span></p>
+          <p className={s.lead}>One-time payment. No subscription.</p>
+          <ul className={s.ticks}>{checks.map(c => <li key={c}>{c}</li>)}</ul>
+          <div className={s.heroBtns}>
+            <button className={s.cta} disabled={busy} onClick={onUnlock}>{busy ? 'Opening secure payment…' : 'Unlock Full Academy — $79'}</button>
+          </div>
+          <p className={s.small}>AI coaching sessions are valid for 90 days.</p>
+          <div className={s.heroBtns}><button className={s.ghost} onClick={onFree}>Try Lesson 1 Free</button></div>
+          {err && <p className={s.err}>{err}</p>}
+        </div>
+      </section>
+    )}
+
     <section className={s.wrap}>
-      <div className={s.certBand}>
-        <p className={s.kicker}>CERTIFICATE OF COMPLETION</p>
-        <h2 className={s.h2}>Pass the final assessment. Earn your certificate.</h2>
-        <p className={s.lead}>Take the final assessment whenever you feel ready: a short knowledge quiz and a spoken assessment with Rina. Pass both and your personalised certificate is created automatically, ready to download as a PDF. If you do not pass, return to the lessons and try again.</p>
-        <button className={s.cta} onClick={onStart}>Start Learning</button>
+      <div className={s.closing}>
+        <p>Eight years of scientific research.</p>
+        <p>The expertise of an author.</p>
+        <p>The power of AI.</p>
+        <p className={s.closingEm}>All dedicated to developing your voice.</p>
       </div>
     </section>
   </>);
@@ -370,32 +427,45 @@ async function downloadCertificate(setBusy, setErr) {
   } catch { setErr('The certificate could not be downloaded. Please try again.'); } finally { setBusy(false); }
 }
 
-function Dashboard({ me, go }) {
+function Dashboard({ me, go, pay }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const first = (me.user.name || '').split(' ')[0];
+  const paid = me.access?.paid;
   const done = me.coreDone, pct = Math.round((done / CORE.length) * 100);
   const L = me.lessons;
-  const current = CORE.find(l => L[l.id].status === 'in_progress') || CORE.find(l => L[l.id].status !== 'completed') || CORE[CORE.length - 1];
+  const current = CORE.find(l => !L[l.id].locked && L[l.id].status === 'in_progress') || CORE.find(l => !L[l.id].locked && L[l.id].status !== 'completed') || CORE.find(l => !L[l.id].locked) || CORE[0];
   const A = me.assessment || {};
   const ach = [
     ['First lesson completed', done >= 1], ['Halfway there', done >= 5], ['Knowledge quiz passed', !!A.quizPassed], ['Speaking assessment passed', !!A.speakingPassed],
     ['Certificate earned', !!me.certificate],
   ];
   const fb = me.lastFeedback;
+  const until = me.access?.coachingUntil ? new Date(me.access.coachingUntil).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   return (<>
     <section className={s.dashHero}>
       <div className={s.dashText}>
         <p className={s.eyebrow}>MY LEARNING</p>
         <h1 className={s.h1s}>Welcome, {first}</h1>
-        <p className={s.lead}>{done === 9 ? 'You have completed the programme.' : `${done} of ${CORE.length} lessons completed. ${CORE.length - done} remaining.`}</p>
+        <p className={s.lead}>{!paid ? 'Lesson 1 is free. Unlock the full Academy whenever you are ready.' : done === 9 ? 'You have completed the programme.' : `${done} of ${CORE.length} lessons completed. ${CORE.length - done} remaining.`}</p>
+        {paid && until && !me.access.coachingExpired && <p className={s.small}>Live practice with Rina is available until {until}. Your lessons stay open for life.</p>}
+        {paid && me.access.coachingExpired && <p className={s.warn}>Your 90 days of live practice with Rina have ended. Your lessons stay open for life.</p>}
         <div className={s.heroBtns}>
-          <button className={s.cta} onClick={() => go('lesson', current.id)}>{done === 0 && current.id === 1 && L[1].status === 'not_started' ? 'Start Learning' : done === 9 ? 'Review lessons' : 'Continue Learning'}</button>
-          <button className={s.ghost} onClick={() => go('assessment')}>Final assessment</button>
+          <button className={s.cta} onClick={() => go('lesson', current.id)}>{done === 0 && current.id === 1 && L[1].status === 'not_started' ? (paid ? 'Start Learning' : 'Start Lesson 1 Free') : done === 9 ? 'Review lessons' : 'Continue Learning'}</button>
+          {paid && <button className={s.ghost} onClick={() => go('assessment')}>Final assessment</button>}
         </div>
       </div>
       <Ring pct={pct} />
     </section>
+
+    {!paid && (
+      <section className={s.wrap}>
+        <div className={`${s.optCard} ${s.optGold}`}>
+          <h3 className={s.h3}>Unlock Full Academy Access</h3>
+          <UnlockCard onUnlock={pay.start} busy={pay.busy} err={pay.err} />
+        </div>
+      </section>
+    )}
 
     {fb && (
       <section className={s.wrap}>
@@ -414,12 +484,12 @@ function Dashboard({ me, go }) {
         {CORE.map((l, i) => {
           const st = L[l.id];
           return (
-            <article key={l.id} className={`${s.lcard} ${s[`st_${st.status}`]} ${current.id === l.id && st.status !== 'completed' ? s.lcardCur : ''}`} style={{ '--i': i }}>
-              <div className={s.lcardTop}><span className={s.lno}>{String(l.id).padStart(2, '0')}</span><span className={s.badge}>{STATUS[st.status]}</span></div>
+            <article key={l.id} className={`${s.lcard} ${s[`st_${st.status}`]} ${current.id === l.id && st.status !== 'completed' && !st.locked ? s.lcardCur : ''}`} style={{ '--i': i }}>
+              <div className={s.lcardTop}><span className={s.lno}>{String(l.id).padStart(2, '0')}</span><span className={s.badge}>{st.locked ? 'Full access' : l.id === 1 && !paid ? 'Free' : STATUS[st.status]}</span></div>
               <h3>{l.title}</h3>
               <p>{l.goal}</p>
-              <div className={s.lbar}><span style={{ width: st.status === 'completed' ? '100%' : st.practised ? '66%' : st.watched ? '40%' : st.status === 'in_progress' ? '15%' : '0%' }} /></div>
-              <button className={st.status === 'completed' ? s.ghost : s.cta} onClick={() => go('lesson', l.id)}>{BTN[st.status]}</button>
+              <div className={s.lbar}><span style={{ width: st.locked ? '0%' : st.status === 'completed' ? '100%' : st.practised ? '66%' : st.watched ? '40%' : st.status === 'in_progress' ? '15%' : '0%' }} /></div>
+              <button className={st.status === 'completed' || st.locked ? s.ghost : s.cta} onClick={() => go('lesson', l.id)}>{st.locked ? 'Unlock' : BTN[st.status]}</button>
             </article>
           );
         })}
@@ -437,8 +507,8 @@ function Dashboard({ me, go }) {
           {me.certificate ? (<>
             <p className={s.lead}>Your certificate is ready. Certificate ID: <b>{me.certificate.number}</b></p>
             <button className={s.cta} disabled={busy} onClick={() => downloadCertificate(setBusy, setErr)}>{busy ? 'Preparing…' : 'Download certificate (PDF)'}</button>
-          </>) : <><p className={s.lead}>Pass the final assessment, a knowledge quiz and a spoken assessment, whenever you feel ready. Your certificate is created automatically.</p>
-            <button className={s.cta} onClick={() => go('assessment')}>Go to the final assessment</button></>}
+          </>) : <><p className={s.lead}>{paid ? 'Pass the final assessment, a knowledge quiz and a spoken assessment, whenever you feel ready. Your certificate is created automatically.' : 'The final assessment and your certificate of completion are part of the full Academy.'}</p>
+            {paid && <button className={s.cta} onClick={() => go('assessment')}>Go to the final assessment</button>}</>}
           {err && <p className={s.err}>{err}</p>}
         </div>
       </div>
@@ -449,16 +519,16 @@ function Dashboard({ me, go }) {
 /* ═══════════ LIVE PRACTICE WITH RINA ═══════════ */
 const ERR = {
   session_active: 'You already have a practice open (maybe in another tab). End it first.',
-  no_attempts: 'You have used all practice attempts for this lesson.', avatar_unavailable: 'Rina could not connect just now. Your attempt was not used. Please try again in a minute.',
+  no_attempts: 'You have used all practice attempts for this lesson.', payment_required: 'Live practice with Rina is part of the full Academy.', coaching_expired: 'Your 90 days of live practice with Rina have ended. Your lessons stay open for life.', avatar_unavailable: 'Rina could not connect just now. Your attempt was not used. Please try again in a minute.',
 };
 const RUBRIC = [['pitch', 'Intonation and pitch variation'], ['tempo', 'Tempo and rhythm'], ['pauses', 'Pauses and emphasis'], ['emotion', 'Emotional expression'], ['clarity', 'Confidence and clarity']];
 
-/* ── book (opens the PDF in a new tab at the right page; only for signed-in students) ── */
+/* ── book (opens the PDF in a new tab at the right page). Free students get ONLY the Lesson 1 excerpt: the server decides. ── */
 async function openBook(printedPage, setErr) {
   const w = window.open('', '_blank');   // opened first, so popup blockers allow it
   try {
-    const r = await api('book-link');
-    const url = `${API}${r.url}#page=${printedPage ? printedPage + BOOK_OFFSET : 1}`;
+    const r = await api(`book-link?page=${printedPage || 0}`);
+    const url = `${API}${r.url}#page=${r.page || 1}`;
     if (w) w.location.href = url; else window.location.href = url;
   } catch (e) {
     if (w) w.close();
@@ -470,9 +540,10 @@ function BookBox({ book }) {
   const [err, setErr] = useState('');
   return (
     <aside className={s.bookBox}>
-      <h3 className={s.bookH}>Want to explore this further?</h3>
+      <h3 className={s.bookH}>{book.title || 'Want to explore this further?'}</h3>
       <p className={s.bookText}>{book.text}</p>
-      <p className={s.bookSig}>— Sevil Velsha</p>
+      {!book.noSig && <p className={s.bookSig}>— Sevil Velsha</p>}
+      {book.note && <p className={s.bookText}>{book.note}</p>}
       {book.links.map(l => (
         <div key={l.label} className={s.bookRow}>
           <svg className={s.bookIcon} viewBox="0 0 32 32" aria-hidden="true"><path d="M3 6c4-1.5 9-1 13 2 4-3 9-3.5 13-2v19c-4-1.5-9-1-13 2-4-3-9-3.5-13-2z M16 8v19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
@@ -484,16 +555,20 @@ function BookBox({ book }) {
   );
 }
 
-function LeaderBox({ leader }) {
+/* Supplementary and optional: sits at the end of every lesson and does not affect lesson completion. */
+function LeaderSection({ leader }) {
   return (
-    <aside className={s.leader}>
-      <h3 className={s.leaderH}>Learn from World Leaders</h3>
-      <p className={s.leaderName}>{leader.name} <span>— {leader.role}</span></p>
-      {leader.quote && <p className={s.leaderQuote}>{leader.quote}</p>}
-      <p className={s.leaderText}>{leader.text}</p>
-      <a className={s.leaderBtn} href={leader.url} target="_blank" rel="noopener noreferrer">▶ Watch {leader.name} on YouTube</a>
-      <p className={s.leaderCap}>{leader.caption}</p>
-    </aside>
+    <section className={s.block}>
+      <h2 className={s.h2}>Learn from World Leaders</h2>
+      <p className={s.prose}>Discover how influential speakers apply the technique you have just learned in real-life situations.</p>
+      <aside className={s.leader}>
+        <p className={s.leaderName}>{leader.name} <span>— {leader.role}</span></p>
+        {leader.quote && <p className={s.leaderQuote}>{leader.quote}</p>}
+        <p className={s.leaderText}>{leader.text}</p>
+        <a className={s.leaderBtn} href={leader.url} target="_blank" rel="noopener noreferrer">▶ Watch {leader.name} on YouTube</a>
+        <p className={s.leaderCap}>{leader.caption}</p>
+      </aside>
+    </section>
   );
 }
 
@@ -547,88 +622,114 @@ function ChatWidget({ mode, first, onClose }) {
   );
 }
 
+/* "You're not learning alone." Same text in all nine lessons. Support = AI assistant (a person by email); Sevil = WhatsApp (no second chat box). */
 function SupportBlock({ me }) {
-  const [chat, setChat] = useState(null);
+  const [chat, setChat] = useState(false);
   const first = (me.user.name || '').split(' ')[0] || 'there';
   return (<>
     <div className={s.support}>
       <h2 className={s.supportH}>You’re not learning alone.</h2>
       <div className={s.supportGrid}>
         <div>
-          <p>Having trouble with your microphone or account?</p>
-          <button type="button" className={s.supportBtn} onClick={() => setChat('support')}>
+          <p className={s.supportT}>Technical Support</p>
+          <p>Having trouble with your microphone, account or lesson access?</p>
+          <button type="button" className={s.supportBtn} onClick={() => setChat(true)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zm16 0h-3v5h2a1 1 0 0 0 1-1zM17 19c0 1.5-2 2-5 2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>Contact Support
           </button>
         </div>
         <div className={s.supportDiv}>
-          <p>Have a question about this lesson? Message Sevil directly.</p>
-          <button type="button" className={s.supportBtn} onClick={() => setChat('founder')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>Talk to the Founder
-          </button>
-          <span className={s.supportSub}>Sevil Velsha · Founder &amp; Author</span>
+          <p className={s.supportT}>Ask the Author</p>
+          <p>Have a question? Message Sevil</p>
+          <a className={s.supportBtn} href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M9 8.5c.3 2.8 3.2 5.7 6 6l1.2-1.3-2.1-1-.9.8c-.9-.3-2-1.4-2.3-2.3l.8-.9-1-2.1z" fill="currentColor" /></svg>Sevil Velsha
+          </a>
+          <span className={s.supportSub}>Intonation Researcher &amp; Author of Voice Control</span>
         </div>
       </div>
     </div>
-    {chat && <ChatWidget key={chat} mode={chat} first={first} onClose={() => setChat(null)} />}
+    {chat && <ChatWidget key="support" mode="support" first={first} onClose={() => setChat(false)} />}
   </>);
 }
 
-function Welcome({ me }) {
-  const [err, setErr] = useState('');
-  const [founder, setFounder] = useState(false);
-  const [chat, setChat] = useState(false);
-  const first = (me.user.name || '').split(' ')[0] || 'there';
+function RinaAvatar({ size = 72 }) {
+  const [ok, setOk] = useState(true);
+  return ok
+    ? <img className={s.rinaImg} style={{ width: size, height: size }} src={ASSET.rina} alt="Rina, your AI voice coach" onError={() => setOk(false)} />
+    : <span className={s.rinaImg} style={{ width: size, height: size }} aria-hidden="true">R</span>;
+}
+
+/* What Rina will ask: the scenario, the question and the task. No scripted answers. */
+function RinaBrief({ rina }) {
+  return (<>
+    {rina.scenario && <><p className={s.exLabel}>Your speaking challenge</p><p className={s.prose}>{rina.scenario}</p></>}
+    <p className={s.exLabel}>Rina asks</p>
+    <p className={s.say}>“{rina.question}”</p>
+    {rina.task && <><p className={s.exLabel}>Your task</p><p className={s.prose}>{rina.task}</p></>}
+    {rina.bullets && <ul className={s.taskList}>{rina.bullets.map(b => <li key={b}>{b}</li>)}</ul>}
+    {rina.after && <p className={s.prose}>{rina.after}</p>}
+  </>);
+}
+
+/* beside Rina while the session is live (question + task stay on screen) */
+function ScenarioPanel({ lesson }) {
+  const r = lesson.rina;
   return (
-    <section className={s.welcome}>
-      <div className={s.welcomeText}>
-        <p className={s.eyebrow}>VOICE CONTROL ACADEMY</p>
-        <h1 className={s.h1s}>Welcome to Voice Control Academy</h1>
-        <p className={s.welcomeLead}>The science behind how you speak.</p>
-        <p>Developed by Sevil Velsha, Voice Control Academy combines eight years of scientific research into English intonation, the expressive techniques of British theatre, and AI-powered voice training.</p>
-        <p>The nine lessons are based on her book, <i>Voice Control: Speak with Confidence, Influence, and Authority</i>.</p>
-        <p>You will learn to control your pitch, pauses, rhythm, stress and tempo to communicate with confidence in professional and everyday situations.</p>
-        <div className={s.heroBtns}>
-          <button type="button" className={s.ghost} onClick={() => openBook(0, setErr)}>Explore the Book</button>
-          <button type="button" className={s.ghost} onClick={() => setFounder(f => !f)}>Meet the Founder</button>
-        </div>
-        {err && <p className={s.err}>{err}</p>}
-        {founder && (
-          <div className={s.founderCard}>
-            <b>Sevil Velsha</b><em>Founder &amp; Intonation Researcher · Author of Voice Control</em>
-            <p>Eight years of research into English intonation, brought together with the expressive techniques of British theatre.</p>
-            <button type="button" className={s.ghostSm} onClick={() => setChat(true)}>Talk to the Founder</button>
-          </div>
-        )}
-      </div>
-      <img className={s.welcomeBook} src={ASSET.cover} alt="Voice Control by Sevil Velsha" />
-      {chat && <ChatWidget mode="founder" first={first} onClose={() => setChat(false)} />}
-    </section>
+    <aside className={`${s.exercise} ${s.exerciseLive}`} aria-label="Your speaking challenge">
+      <p className={s.kicker}>{lesson.final ? 'YOUR ASSESSMENT QUESTION' : 'YOUR SPEAKING CHALLENGE'}</p>
+      <p className={s.exTitle}>{lesson.title}</p>
+      {r.scenario && <p className={s.exScen}>{r.scenario}</p>}
+      <p className={s.exText}>“{r.question}”</p>
+      {r.task && <p className={s.exScen}>{r.task}</p>}
+      {r.bullets && <ul className={s.exRubric}>{r.bullets.map(b => <li key={b}>{b}</li>)}</ul>}
+      {lesson.final && <><p className={s.exLabel}>What will be assessed</p><ul className={s.exRubric}>{RUBRIC.map(([k, tx]) => <li key={k}>{tx}</li>)}</ul></>}
+    </aside>
   );
 }
 
-/* The practice sentence: always on screen before and during every live session, with target words (gold) and pauses (‖) marked. */
-function ExercisePanel({ lesson, live }) {
-  const parts = lesson.parts;
-  const [i, setI] = useState(0);
+/* The same offer everywhere it is needed. */
+function UnlockCard({ onUnlock, busy, err }) {
   return (
-    <aside className={`${s.exercise} ${live ? s.exerciseLive : ''}`} aria-label="Your practice sentence">
-      <p className={s.kicker}>{live ? 'YOUR PRACTICE SENTENCE' : 'THE EXERCISE YOU WILL PRACTISE'}</p>
-      <p className={s.exTitle}>{lesson.title}</p>
-      {parts.map((p, k) => (
-        <div key={k} className={`${s.exPart} ${parts.length > 1 && k === i ? s.exCur : ''}`} onClick={() => setI(k)}>
-          <span className={s.exLabel}>{p.label}</span>
-          <p className={s.exText}>{fmt(p.text)}</p>
+    <div className={s.unlock}>
+      <p className={s.unlockH}>Your full access includes:</p>
+      <ul className={s.ticks}>{INCLUDED.map(t => <li key={t}>{t}</li>)}</ul>
+      <button type="button" className={s.cta} disabled={busy} onClick={onUnlock}>{busy ? 'Opening secure payment…' : 'Unlock Full Academy Access — $79'}</button>
+      <p className={s.small}>One-time payment. No subscription. Lifetime access to the lessons.</p>
+      {err && <p className={s.err}>{err}</p>}
+    </div>
+  );
+}
+
+/* Lesson 1, free students: Rina stays visible, but the live session is for paying students only (and never starts a paid Tavus session). */
+function RinaFree({ lesson, pay }) {
+  const [demo, setDemo] = useState(false);
+  const [bad, setBad] = useState(false);
+  return (
+    <div className={s.rinaCard}>
+      <div className={s.rinaHead}>
+        <RinaAvatar />
+        <div>
+          <h3 className={s.h3}>Meet Rina, Your AI Voice Coach</h3>
+          <p className={s.prose}>You have learned the technique. Now discover how effectively you apply it.</p>
+          <p className={s.prose}>Rina listens to your delivery, analyses your voice and provides immediate spoken feedback to help you improve.</p>
         </div>
-      ))}
-      {parts.length > 1 && (
-        <div className={s.exNav}>
-          <button type="button" className={s.ghostSm} disabled={i === 0} onClick={() => setI(i - 1)}>‹ Previous</button>
-          <button type="button" className={s.ghostSm} disabled={i === parts.length - 1} onClick={() => setI(i + 1)}>Next exercise ›</button>
+      </div>
+      <RinaBrief rina={lesson.rina} />
+      <div className={s.heroBtns}>
+        <button type="button" className={s.ghost} onClick={() => { setBad(false); setDemo(true); }}>Watch Rina in Action</button>
+      </div>
+      <p className={s.small}>Prerecorded demonstration. Experience a demonstration of a live coaching session.</p>
+      <UnlockCard onUnlock={pay.start} busy={pay.busy} err={pay.err} />
+      {demo && (
+        <div className={s.modal} role="dialog" aria-label="Rina in action" onClick={() => setDemo(false)}>
+          <div className={s.modalBox} onClick={e => e.stopPropagation()}>
+            <button type="button" className={s.modalX} onClick={() => setDemo(false)} aria-label="Close">×</button>
+            {bad
+              ? <p className={s.lead}>The demonstration is being added. Please try again soon.</p>
+              : <video className={s.modalVideo} src={RINA_DEMO} controls autoPlay playsInline onError={() => setBad(true)} />}
+          </div>
         </div>
       )}
-      {lesson.final && <><p className={s.exLabel}>What will be assessed</p><ul className={s.exRubric}>{RUBRIC.map(([k, tx]) => <li key={k}>{tx}</li>)}</ul></>}
-      {!lesson.final && <p className={s.exKey}><mark className={s.stress}>Gold</mark> = emphasised words · ↑ rising pitch · ↓ falling pitch · <span className={s.beat}>‖</span> a short pause</p>}
-    </aside>
+    </div>
   );
 }
 
@@ -690,7 +791,7 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
         <button className={s.ghost} onClick={end}>{lesson.final ? 'Finish assessment' : 'End practice'}</button>
       </div>
       <div className={s.liveGrid}>
-        <ExercisePanel lesson={lesson} live />
+        <ScenarioPanel lesson={lesson} />
         <iframe className={s.frame} src={sess.url} title="Live practice with Rina" allow="camera; microphone; autoplay; fullscreen; display-capture" />
       </div>
       <p className={s.small}>Allow your microphone when asked. Rina will guide you through this lesson only, and the practice ends automatically when the time is up.</p>
@@ -699,7 +800,7 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
   if (phase === 'starting') return (
     <div className={s.live}>
       <div className={s.liveGrid}>
-        <ExercisePanel lesson={lesson} live />
+        <ScenarioPanel lesson={lesson} />
         <div className={s.center}><div className={s.spinner} /><p className={s.lead}>Connecting you to Rina…</p><p className={s.small}>Your sentence is already on screen.</p></div>
       </div>
     </div>
@@ -731,23 +832,46 @@ function Practice({ lesson, st, me, refresh, go, nextLesson }) {
     </div>
   );
 
+  const expired = !!me.access?.coachingExpired;
+  const mins = Math.round(st.maxSeconds / 60);
   return (
     <div className={s.startBox}>
-      <ExercisePanel lesson={lesson} />
-      <p className={s.rinaSays}>{lesson.rina}</p>
-      <div className={s.allow}>
-        <span>Up to <b>{Math.round(st.maxSeconds / 60)} min</b></span>
-        <span>Attempt <b>{Math.min(st.sessionsUsed + 1, st.sessionsMax)}</b> of <b>{st.sessionsMax}</b></span>
+      <div className={s.rinaHead}>
+        <RinaAvatar />
+        <div>
+          <h3 className={s.h3}>{lesson.final ? 'Your final speaking assessment with Rina' : 'Meet Rina, Your AI Voice Coach'}</h3>
+          <p className={s.prose}>{lesson.final ? 'Rina is your AI voice coach. She listens to your voice, analyses your delivery and gives you spoken feedback.' : lesson.rina.intro}</p>
+        </div>
       </div>
-      <p className={s.small}>Start whenever you like. Rina may listen to our live conversation to give you feedback, and a short summary of each practice is saved so she can remember your progress.</p>
-      <button className={s.cta} disabled={attemptsLeft <= 0} onClick={start}>{lesson.final ? 'Start Speaking Assessment with Rina' : 'Start Practice with Rina'}</button>
+      {!lesson.final && <RinaBrief rina={lesson.rina} />}
+      <div className={s.sessionBox} aria-label="Session details">
+        <div><span>Session duration</span><b>Up to {mins} minutes</b></div>
+        <div><span>Attempts available</span><b>{Math.max(0, attemptsLeft)} of {st.sessionsMax} remaining</b></div>
+        <div><span>Time on the clock</span><b>{mmss(st.maxSeconds)}</b></div>
+      </div>
+      <p className={s.small}>The session starts only when you press the button, and ends automatically when the time is up. Rina may listen to our live conversation to give you feedback, and a short summary of each practice is saved so she can remember your progress.</p>
+      <button className={s.cta} disabled={attemptsLeft <= 0 || expired} onClick={start}>{lesson.final ? 'Start Speaking Assessment with Rina' : 'Start Practice with Rina'}</button>
       {attemptsLeft <= 0 && <p className={s.err}>You have used all practice attempts for this lesson.</p>}
+      {expired && <p className={s.err}>{ERR.coaching_expired}</p>}
       {err && <p className={s.err}>{err}</p>}
     </div>
   );
 }
 
 /* ═══════════ LESSON ═══════════ */
+function LockedLesson({ lesson, pay, go }) {
+  return (
+    <section className={s.lessonHead}>
+      <p className={s.eyebrow}>{`LESSON ${lesson.id} OF 9`}</p>
+      <h1 className={s.h1s}>{lesson.title}</h1>
+      <p className={s.lead}>{lesson.goal}</p>
+      <p className={s.prose}>This lesson is part of the full Academy. Lesson 1 is free, so you can try the method before you decide.</p>
+      <div className={s.rinaCard}><UnlockCard onUnlock={pay.start} busy={pay.busy} err={pay.err} /></div>
+      <div className={s.heroBtns}><button className={s.ghost} onClick={() => go('lesson', 1)}>Go to free Lesson 1</button><button className={s.ghost} onClick={() => go('learn')}>My dashboard</button></div>
+    </section>
+  );
+}
+
 function FinalView({ lesson, me, refresh, go }) {
   const st = me.lessons[lesson.id];
   const A = me.assessment || {};
@@ -786,39 +910,38 @@ function FinalView({ lesson, me, refresh, go }) {
   </>);
 }
 
-function LessonView({ id, me, refresh, go }) {
+function LessonView({ id, me, refresh, go, pay }) {
   const lesson = LESSONS.find(l => l.id === id);
   const st = me.lessons[id];
   const demo = useDemoAudio(
     id,
-    () => api('step', { method: 'POST', body: { lesson: id, step: 'demo', done: true } }).then(refresh).catch(() => {}),
-    () => api('step', { method: 'POST', body: { lesson: id, step: 'watch', done: true } }).then(refresh).catch(() => {}),
+    () => !st.locked && api('step', { method: 'POST', body: { lesson: id, step: 'demo', done: true } }).then(refresh).catch(() => {}),
+    () => !st.locked && api('step', { method: 'POST', body: { lesson: id, step: 'watch', done: true } }).then(refresh).catch(() => {}),
   );
+  if (st.locked) return <LockedLesson lesson={lesson} pay={pay} go={go} />;
   if (lesson.final) return <FinalView lesson={lesson} me={me} refresh={refresh} go={go} />;
   const idx = LESSONS.findIndex(l => l.id === id);
   const nextLesson = LESSONS[idx + 1] || null;
   const jump = k => document.getElementById(`step-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const jumps = [1, 2, 3, 4, 4, 5];
   const d = lesson.demo;
+  const paid = me.access?.paid;
 
   return (<>
-    {id === 1 && <Welcome me={me} />}
     <header className={s.lessonHead}>
-      <p className={s.eyebrow}>{`LESSON ${id} OF 9`}</p>
+      <p className={s.eyebrow}>{`LESSON ${id} OF 9`}{id === 1 ? ' · FREE' : ''}</p>
       <h1 className={s.h1s}>{lesson.title}</h1>
       <p className={s.lead}>{lesson.goal}</p>
       <ol className={s.stepper}>
         {STEPS.map((t, i) => <li key={t}><button type="button" onClick={() => jump(jumps[i])}><span>{i + 1}</span><em>{t}</em></button></li>)}
       </ol>
-      <p className={s.small}>Move through the steps in any order. You can start Rina at any time.</p>
-      <div className={s.heroBtns}><button type="button" className={s.cta} onClick={() => jump(4)}>Start Practice with Rina</button></div>
+      <p className={s.small}>Move through the steps at your own pace. When you’re ready, practise with Rina, your AI voice coach.</p>
     </header>
 
     <section id="step-1" className={s.block}>
       <h2 className={s.h2}><span className={s.sn}>1</span>Learn</h2>
       {lesson.learn.map((p, i) => (p.startsWith('## ') ? <h3 key={i} className={s.h3l}>{p.slice(3)}</h3> : <p key={i} className={s.prose}><Rich text={p} /></p>))}
       {lesson.book && <BookBox book={lesson.book} />}
-      {lesson.leader && <LeaderBox leader={lesson.leader} />}
     </section>
 
     <section id="step-2" className={s.block}>
@@ -829,29 +952,30 @@ function LessonView({ id, me, refresh, go }) {
           <p className={s.kicker}>LESS EFFECTIVE</p>{d.badSub && <p className={s.demoSub}>{d.badSub}</p>}<p className={s.demoText}>{fmt(d.bad)}</p>
           {d.badNote && <p className={s.demoNote}>{d.badNote}</p>}
           <PlayButton on={demo.playing === 'flat'} onClick={() => demo.toggle('flat')} label="less effective example" />
-          {demo.missing.flat && <p className={s.small}>This recording is not available yet. Please try again shortly.</p>}
+          {demo.missing.flat && <p className={s.small}>This recording could not be played. Please check your connection and try again.</p>}
         </div>
         <div className={s.demoGood}>
           <p className={s.kicker}>MORE EFFECTIVE</p>{d.goodSub && <p className={s.demoSub}>{d.goodSub}</p>}<p className={s.demoText}>{fmt(d.good)}</p>
           {d.goodNote && <p className={s.demoNote}>{d.goodNote}</p>}
           <PlayButton on={demo.playing === 'guided'} onClick={() => demo.toggle('guided')} label="more effective example" />
-          {demo.missing.guided && <p className={s.small}>This recording is not available yet. Please try again shortly.</p>}
+          {demo.missing.guided && <p className={s.small}>This recording could not be played. Please check your connection and try again.</p>}
         </div>
       </div>
       <p className={s.small}>{d.note}</p>
-      {d.extra && <p className={s.say}>{fmt(d.extra)}</p>}
     </section>
 
     <section id="step-3" className={s.block}>
       <h2 className={s.h2}><span className={s.sn}>3</span>Practise Independently</h2>
-      <p className={s.small}>Microphone off. Optional: practise here first, or go straight to Rina.</p>
-      {lesson.tryText.map((x, i) => <p key={i} className={s.say}>{x}</p>)}
-      <p className={s.prose}>{lesson.tryTask}</p>
+      <p className={s.prose}>{lesson.tryIntro}</p>
+      {lesson.tryText.map((x, i) => <p key={i} className={s.say}>{fmt(x)}</p>)}
+      {lesson.tryTask.map((x, i) => <p key={i} className={s.prose}>{x}</p>)}
     </section>
 
     <section id="step-4" className={`${s.block} ${s.rinaBlock}`}>
       <h2 className={s.h2}><span className={s.sn}>4</span>Practise with Rina</h2>
-      <Practice key={id} lesson={lesson} st={st} me={me} refresh={refresh} go={go} nextLesson={nextLesson} />
+      {paid
+        ? <Practice key={id} lesson={lesson} st={st} me={me} refresh={refresh} go={go} nextLesson={nextLesson} />
+        : <RinaFree lesson={lesson} pay={pay} />}
     </section>
 
     <section id="step-5" className={s.block}>
@@ -862,30 +986,48 @@ function LessonView({ id, me, refresh, go }) {
         <button className={s.ghost} onClick={() => go('learn')}>My dashboard</button>
         {nextLesson && <button className={s.cta} onClick={() => go('lesson', nextLesson.id)}>Next: {nextLesson.title}</button>}
       </div>
-      <SupportBlock me={me} />
     </section>
+
+    {lesson.leader && <LeaderSection leader={lesson.leader} />}
+
+    <section className={s.block}><SupportBlock me={me} /></section>
   </>);
 }
 
 /* ═══════════ FINAL ASSESSMENT ═══════════ */
-function Assessment({ me, go, refresh }) {
+const QUIZ_KEY = 'academy_quiz_result';
+function Assessment({ me, go, refresh, pay }) {
   const A = me.assessment || {};
   const [qs, setQs] = useState(null);
   const [qi, setQi] = useState(0);
   const [ans, setAns] = useState({});
-  const [res, setRes] = useState(null);
+  const [res, setRes] = useState(() => { try { return JSON.parse(sessionStorage.getItem(QUIZ_KEY) || 'null'); } catch { return null; } });
   const [showReview, setShowReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cb, setCb] = useState(false);
   const [err, setErr] = useState('');
+  if (!me.access?.paid) return (
+    <>
+      <header className={s.lessonHead}>
+        <p className={s.eyebrow}>FINAL ASSESSMENT</p>
+        <h1 className={s.h1s}>Pass both parts. Earn your certificate.</h1>
+        <p className={s.lead}>The final assessment and the certificate of completion are part of the full Academy.</p>
+      </header>
+      <section className={s.wrap}><div className={s.optCard}><UnlockCard onUnlock={pay.start} busy={pay.busy} err={pay.err} /></div></section>
+    </>
+  );
   const load = async () => {
     setErr(''); setRes(null); setAns({}); setQi(0); setShowReview(false);
+    try { sessionStorage.removeItem(QUIZ_KEY); } catch { /* ignore */ }
     try { setQs((await api('quiz')).questions); window.scrollTo(0, 0); } catch (e) { setErr(`Could not load the quiz: ${describe(e)}.`); }
   };
   const submit = async () => {
     setBusy(true); setErr('');
-    try { const r = await api('quiz/submit', { method: 'POST', body: { answers: ans } }); setRes(r); setQs(null); refresh(); window.scrollTo(0, 0); }
-    catch (e) { setErr(`Could not send your answers: ${describe(e)}.`); }
+    try {
+      const r = await api('quiz/submit', { method: 'POST', body: { answers: ans, order: qs.map(x => x.id) } });
+      setRes(r); setQs(null); refresh(); window.scrollTo(0, 0);
+      try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(r)); } catch { /* ignore */ }
+    } catch (e) { setErr(`Could not send your answers: ${describe(e)}.`); }
     setBusy(false);
   };
   const q = qs ? qs[qi] : null;
@@ -909,7 +1051,7 @@ function Assessment({ me, go, refresh }) {
           <div className={`${s.optCard} ${A.speakingPassed ? s.optGold : ''}`}>
             <p className={s.kicker}>PART 2 · SPEAKING ASSESSMENT</p>
             <h3 className={s.h3}>{A.speakingPassed ? 'Passed ✓' : 'Speak with Rina'}</h3>
-            <p className={s.lead}>Sixty seconds on one question, then one follow-up from Rina.</p>
+            <p className={s.lead}>Sixty seconds on one question, then one follow-up from Rina. Up to {me.lessons[9].maxSeconds / 60} minutes per attempt.</p>
             <button className={A.speakingPassed ? s.ghost : s.cta} onClick={() => go('lesson', 9)}>{A.speakingPassed ? 'Take it again' : 'Start Speaking Assessment with Rina'}</button>
           </div>
         </div>
@@ -917,26 +1059,33 @@ function Assessment({ me, go, refresh }) {
       </section>
     )}
 
-    {res && (
+    {res && !q && (
       <section className={s.wrap}><div className={s.summary}>
         <h3 className={s.h3}>Your score: {res.score}/{res.total} ({res.percent}%)</h3>
         {res.passed
           ? <p className={s.done}>Congratulations! You have successfully passed the Knowledge Assessment. {res.assessment?.speakingPassed ? 'Your certificate is ready below.' : 'Now complete the Speaking Assessment to earn your certificate.'}</p>
-          : <p className={s.warn}>You’re making progress. Review your answers and try again when you’re ready. You need {res.passPercent}% to pass.</p>}
+          : <p className={s.warn}>Every mistake is an opportunity to improve. Review your answers, revisit the relevant lessons and try again when you’re ready.</p>}
         <div className={s.heroBtns}>
-          <button className={s.ghost} onClick={() => setShowReview(v => !v)}>{showReview ? 'Hide answers' : 'Review Answers'}</button>
-          <button className={s.cta} onClick={load}>Retake Quiz</button>
+          <button className={res.passed ? s.ghost : s.cta} onClick={() => setShowReview(v => !v)}>{showReview ? 'Hide answers' : 'Review Answers'}</button>
+          <button className={s.ghost} onClick={load}>Retake Quiz</button>
         </div>
         {showReview && (
-          <ul className={s.missed}>{res.review.map((m, n) => (
-            <li key={m.id} className={m.correct ? s.revOk : s.revBad}>
-              <span><b>{n + 1}.</b> {m.q}</span>
-              <span>{m.correct ? '✓ ' : '✗ '}Your answer: {m.yourAnswer || 'No answer'}</span>
-              {!m.correct && <span>Correct answer: <b>{m.correctAnswer}</b></span>}
-              <em>{m.why}</em>
-              {!m.correct && m.lessons.map(x => <button key={x} type="button" className={s.ghostSm} onClick={() => go('lesson', x)}>Review Lesson {x}</button>)}
+          <ol className={s.review}>{res.review.map((m, n) => (
+            <li key={m.id} className={s.revCard}>
+              <p className={s.kicker}>Question {n + 1} of {res.review.length}</p>
+              <p className={s.revQ}>{m.q}</p>
+              {m.correct
+                ? <p className={`${s.revLine} ${s.revGood}`}>✅ Your answer: {m.yourAnswer}</p>
+                : <>
+                    <p className={`${s.revLine} ${s.revWrong}`}>❌ Your answer: {m.yourAnswer || 'No answer'}</p>
+                    <p className={`${s.revLine} ${s.revGood}`}>✅ Correct answer: {m.correctAnswer}</p>
+                  </>}
+              <p className={s.revWhy}><b>Why?</b> {m.why}</p>
+              <div className={s.heroBtns}>{(m.lessonTitles || m.lessons.map(x => ({ id: x, title: LESSONS.find(l => l.id === x)?.title }))).map(x => (
+                <button key={x.id} type="button" className={s.ghostSm} onClick={() => go('lesson', x.id)}>Review Lesson {x.id} — {x.title}</button>))}
+              </div>
             </li>))}
-          </ul>
+          </ol>
         )}
       </div></section>
     )}
@@ -980,6 +1129,7 @@ function Assessment({ me, go, refresh }) {
 
 /* ═══════════ PAGE ═══════════ */
 const parseHash = h => { const m = /^#lesson-(\d+)$/.exec(h || ''); return m ? { v: 'lesson', id: +m[1] } : h === '#learn' ? { v: 'learn' } : h === '#assessment' ? { v: 'assessment' } : { v: 'landing' }; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export default function Academy() {
   const router = useRouter();
@@ -987,21 +1137,68 @@ export default function Academy() {
   const [me, setMe] = useState(null);
   const [error, setError] = useState('');
   const [authed, setAuthed] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [note, setNote] = useState('');
+  const [payBusy, setPayBusy] = useState(false);
+  const [payErr, setPayErr] = useState('');
 
   const refresh = useCallback(async () => {
-    try { setMe(await api('me')); setError(''); }
+    try { const m = await api('me'); setMe(m); setError(''); return m; }
     catch (e) {
-      if (e.status === 401) { localStorage.removeItem('token'); setAuthed(false); router.push('/login?next=%2Facademy'); return; }
+      if (e.status === 401) { localStorage.removeItem('token'); setAuthed(false); router.push('/login?next=%2Facademy'); return null; }
       setError(`We could not load your Academy: ${describe(e)}. Please refresh the page.`);
+      return null;
     }
   }, [router]);
+
+  /* Unlock: the server creates the $79 Stripe Checkout. Not signed in yet -> sign in first, then come straight back to the payment. */
+  const startCheckout = useCallback(async () => {
+    if (!localStorage.getItem('token')) { router.push(`/login?next=${encodeURIComponent('/academy?unlock=1')}`); return; }
+    setPayBusy(true); setPayErr('');
+    try {
+      const r = await api('checkout', { method: 'POST' });
+      if (!r.url) throw new Error('no url');
+      window.location.href = r.url;
+      return;
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'already_paid') { await refresh(); setNote('Your full Academy access is already active.'); }
+      else setPayErr('We could not open the secure payment page. Please try again in a moment.');
+    }
+    setPayBusy(false);
+  }, [router, refresh]);
 
   useEffect(() => {
     const has = !!localStorage.getItem('token');
     setAuthed(has);
-    const v = parseHash(window.location.hash);
-    setView(v);
-    if (has) refresh();
+    setView(parseHash(window.location.hash));
+    const qp = new URLSearchParams(window.location.search);
+    const sid = qp.get('session_id');
+    const cleanUrl = () => { try { window.history.replaceState(null, '', window.location.pathname + (window.location.hash || '')); } catch { /* ignore */ } };
+    if (sid) {
+      if (!has) { router.push(`/login?next=${encodeURIComponent('/academy?session_id=' + sid)}`); return undefined; }
+      setVerifying(true);
+      (async () => {   /* we ask the server, which asks Stripe: the page never decides by itself that a payment happened */
+        let paid = false;
+        for (let i = 0; i < 10 && !paid; i++) {
+          try { await api('claim', { method: 'POST', body: { sessionId: sid } }); paid = true; }
+          catch (e) {
+            if (e.status === 401) { localStorage.removeItem('token'); router.push(`/login?next=${encodeURIComponent('/academy?session_id=' + sid)}`); return; }
+            if (e.status === 403 || e.status === 400) break;
+            await sleep(2000);
+          }
+        }
+        if (!paid) { try { const m0 = await api('me'); paid = !!m0.access?.paid; } catch { /* ignore */ } }   // the webhook may have been faster
+        await refresh();
+        cleanUrl();
+        setVerifying(false);
+        if (paid) { setNote('Payment received. Your full Academy access is now active.'); window.location.hash = '#learn'; setView({ v: 'learn' }); }
+        else setError('We could not confirm your payment yet. If you were charged, your access will activate automatically within a few minutes. Please refresh this page.');
+      })();
+    } else if (has) {
+      refresh().then(m => {
+        if (qp.get('unlock') === '1') { cleanUrl(); if (m && !m.access?.paid) startCheckout(); }
+      });
+    }
     const pop = () => { setView(parseHash(window.location.hash)); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', pop);
     return () => window.removeEventListener('hashchange', pop);
@@ -1009,26 +1206,28 @@ export default function Academy() {
   }, []);
 
   const go = (v, id) => {
-    if (v !== 'landing' && !localStorage.getItem('token')) { router.push(`/login?next=${encodeURIComponent('/academy#learn')}`); return; }
     const hash = v === 'lesson' ? `#lesson-${id}` : v === 'learn' ? '#learn' : v === 'assessment' ? '#assessment' : '';
+    if (v !== 'landing' && !localStorage.getItem('token')) { router.push(`/login?next=${encodeURIComponent('/academy' + hash)}`); return; }
     if (hash) window.location.hash = hash; else history.pushState(null, '', window.location.pathname);
     setView(v === 'lesson' ? { v, id } : { v }); window.scrollTo(0, 0);
     if (!me && localStorage.getItem('token')) refresh();
   };
   const start = () => go('learn');
+  const pay = { start: startCheckout, busy: payBusy, err: payErr };
 
   let body;
-  if (view.v === 'landing') body = <Landing onStart={start} />;
+  if (verifying) body = <div className={s.center}><div className={s.spinner} /><p className={s.lead}>We’re confirming your payment. Please wait a moment.</p></div>;
+  else if (view.v === 'landing') body = <Landing paid={!!me?.access?.paid} onFree={() => go('lesson', 1)} onUnlock={startCheckout} busy={payBusy} err={payErr} />;
   else if (error) body = <p className={s.err} style={{ padding: 40 }}>{error}</p>;
   else if (!me) body = <div className={s.center}><div className={s.spinner} /></div>;
-  else if (view.v === 'lesson' && LESSONS.some(l => l.id === view.id)) body = <LessonView key={view.id} id={view.id} me={me} refresh={refresh} go={go} />;
-  else if (view.v === 'assessment') body = <Assessment me={me} go={go} refresh={refresh} />;
-  else body = <Dashboard me={me} go={go} />;
+  else if (view.v === 'lesson' && LESSONS.some(l => l.id === view.id)) body = <LessonView key={view.id} id={view.id} me={me} refresh={refresh} go={go} pay={pay} />;
+  else if (view.v === 'assessment') body = <Assessment me={me} go={go} refresh={refresh} pay={pay} />;
+  else body = <Dashboard me={me} go={go} pay={pay} />;
 
   return (
     <div className={s.page}>
       <Head>
-        <title>Voice Control AI Academy · Master the Way You Speak</title>
+        <title>Voice Control Academy · Speak with Confidence, Influence and Authority</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="description" content="A structured voice training program based on eight years of intonation and phonetics research by Sevil Velsha." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1036,6 +1235,7 @@ export default function Academy() {
         <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
       </Head>
       <Nav go={go} authed={authed} onStart={start} />
+      {note && !verifying && <p className={`${s.done} ${s.noteBar}`} role="status">{note}</p>}
       <main>{body}</main>
       <Footer />
     </div>
